@@ -56,7 +56,7 @@ export const SegmentationPage = () => {
             selectedSegmentId={selectedSegment}
           />
 
-          {/* KANAN: OUTER CONTAINER + INNER CARD (seperti screenshot) */}
+          {/* KANAN: OUTER CONTAINER + INNER CARD */}
           <div className="p-6 bg-slate-50 rounded-2xl text-center border border-dashed border-slate-300 self-start">
             <Bot className="w-12 h-12 text-slate-300 mx-auto mb-3" />
             <h3 className="font-bold text-slate-700 mb-2">RFM Intelligence</h3>
