@@ -1,5 +1,6 @@
 // src/services/segmentationService.js
 import pool from "../config/db.js";
+import { Segment, Customer } from "../models/index.js";
 
 /**
  * Ambil ringkasan semua segmen untuk card di halaman Segmentation.
@@ -23,15 +24,10 @@ export async function getSegmentsSummary() {
 
   const { rows } = await pool.query(query);
 
-  return rows.map((row) => ({
-    id: row.segment_id || row.segment_name, // kalau belum ada segment_id, pakai nama
-    name: row.segment_name,
-    description: row.description,
-    customerCount: Number(row.customer_count),
-    avgRecency: row.avg_recency !== null ? Number(row.avg_recency) : null,
-    avgFrequency: row.avg_frequency !== null ? Number(row.avg_frequency) : null,
-    avgMonetary: row.avg_monetary !== null ? Number(row.avg_monetary) : null,
-  }));
+  return rows.map((row) => {
+    const segment = new Segment(row);
+    return segment.toJSON();
+  });
 }
 
 /**
@@ -69,6 +65,7 @@ export async function getSegmentCustomers(segmentName) {
       rf.recency,
       rf.frequency,
       rf.monetary,
+      rf.segment_name,
       rf.last_purchase_date
     FROM rfm_features rf
     JOIN customers c
@@ -78,5 +75,8 @@ export async function getSegmentCustomers(segmentName) {
   `;
 
   const { rows } = await pool.query(query, [segmentName]);
-  return rows;
+  return rows.map((row) => {
+    const customer = new Customer(row);
+    return customer.toJSON();
+  });
 }
