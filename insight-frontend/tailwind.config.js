@@ -1,0 +1,14 @@
+import preset from "./src/styles/tailwind-preset.js";
+
+/** @type {import('tailwindcss').Config} */
+export default {
+  presets: [preset],
+  content: [
+    "./index.html",
+    "./src/**/*.{js,jsx,ts,tsx}",
+  ],
+  theme: {
+    extend: {},
+  },
+  plugins: [],
+};
