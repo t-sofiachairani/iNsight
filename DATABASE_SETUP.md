@@ -27,11 +27,12 @@ Setelah migration berhasil, verify dengan:
 
 ```bash
 # Di SQL Editor, jalankan query:
-SELECT table_name FROM information_schema.tables 
+SELECT table_name FROM information_schema.tables
 WHERE table_schema = 'public';
 ```
 
 Harus ada tabel:
+
 - ✓ customers
 - ✓ transactions
 - ✓ rfm_features

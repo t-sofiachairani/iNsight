@@ -2,7 +2,7 @@ import {
   getSegmentsSummary,
   getSegmentDetail,
   getSegmentCustomers,
-} from "../services/segmentationService.js";
+} from "../services/segmentationService.supabase.js";
 import {
   getMockSegmentsSummary,
   getMockSegmentCustomers,
