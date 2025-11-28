@@ -3,6 +3,10 @@ import {
   getSegmentDetail,
   getSegmentCustomers,
 } from "../services/segmentationService.js";
+import {
+  getMockSegmentsSummary,
+  getMockSegmentCustomers,
+} from "../services/segmentationService.test.js";
 
 /**
  * GET /api/segments
@@ -17,10 +21,18 @@ export async function handleGetSegments(req, res) {
       data: segments,
     });
   } catch (err) {
-    console.error("Error getSegments:", err);
-    return res.status(500).json({
-      status: "error",
-      message: "Failed to fetch segments",
+    console.error("❌ Error getSegments:", err.message);
+    console.log("ℹ️ Using mock data for development");
+    
+    // Fallback to mock data in development
+    const mockSegments = getMockSegmentsSummary();
+    return res.status(200).json({
+      status: "success",
+      data: mockSegments,
+      _meta: {
+        source: "mock",
+        message: "Database connection failed, using mock data",
+      },
     });
   }
 }
@@ -64,10 +76,31 @@ export async function handleGetSegmentCustomers(req, res) {
       data: customers,
     });
   } catch (err) {
-    console.error("Error getSegmentCustomers:", err);
-    return res.status(500).json({
-      status: "error",
-      message: "Failed to fetch customers for segment",
+    console.error("❌ Error getSegmentCustomers:", err.message);
+    console.log("ℹ️ Using mock data for development");
+
+    const segmentName = req.params.name;
+    const mockCustomers = getMockSegmentCustomers(segmentName);
+
+    if (mockCustomers.length === 0 && segmentName !== "Champions") {
+      return res.status(404).json({
+        status: "not_found",
+        message: `Segment '${segmentName}' tidak ditemukan (only Champions has mock data)`,
+      });
+    }
+
+    return res.json({
+      status: "success",
+      segment: {
+        name: segmentName,
+        description: `Mock data for ${segmentName}`,
+      },
+      meta: {
+        totalCustomers: mockCustomers.length,
+        source: "mock",
+        message: "Database connection failed, using mock data",
+      },
+      data: mockCustomers,
     });
   }
 }
