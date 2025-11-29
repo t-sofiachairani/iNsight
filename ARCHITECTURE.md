@@ -175,27 +175,27 @@ Display segment cards with metrics
 
 ### Critical (WAJIB)
 
-| File | Purpose | Status |
-|------|---------|--------|
-| `migration_create_rfm_tables.sql` | Create database schema | ✅ Created, Ready |
-| `supabase.js` | REST API client wrapper | ✅ Working |
-| `segmentationService.supabase.js` | Fetch data via REST API | ✅ Working |
-| `segmentationController.js` | HTTP handlers | ✅ Working |
+| File                              | Purpose                 | Status            |
+| --------------------------------- | ----------------------- | ----------------- |
+| `migration_create_rfm_tables.sql` | Create database schema  | ✅ Created, Ready |
+| `supabase.js`                     | REST API client wrapper | ✅ Working        |
+| `segmentationService.supabase.js` | Fetch data via REST API | ✅ Working        |
+| `segmentationController.js`       | HTTP handlers           | ✅ Working        |
 
 ### Models (RECOMMENDED)
 
-| File | Purpose | Status |
-|------|---------|--------|
-| `Segment.js` | Segment data transformation | ✅ Working |
+| File          | Purpose                      | Status     |
+| ------------- | ---------------------------- | ---------- |
+| `Segment.js`  | Segment data transformation  | ✅ Working |
 | `Customer.js` | Customer data transformation | ✅ Working |
 
 ### Development (OPTIONAL)
 
-| File | Purpose | Status |
-|------|---------|--------|
+| File                          | Purpose                   | Status             |
+| ----------------------------- | ------------------------- | ------------------ |
 | `segmentationService.test.js` | Mock data for offline dev | ✅ Fallback active |
-| `seedSupabase.sh` | Populate test data | ✅ Executed |
-| `testSupabaseAPI.sh` | Test REST API | ✅ Available |
+| `seedSupabase.sh`             | Populate test data        | ✅ Executed        |
+| `testSupabaseAPI.sh`          | Test REST API             | ✅ Available       |
 
 ---
 
@@ -204,17 +204,19 @@ Display segment cards with metrics
 - [x] **Database Schema**
   - Run `migration_create_rfm_tables.sql` di Supabase SQL Editor
   - Tables created: customers, transactions, rfm_features, segments
-  
 - [x] **Populate Test Data**
+
   - Run `./scripts/seedSupabase.sh`
   - 6 customers inserted with RFM metrics
 
 - [x] **Backend Service**
+
   - `supabase.js` configured with REST API
   - `segmentationService.supabase.js` fetches data
   - Models transform data to API format
 
 - [x] **API Endpoints**
+
   - `GET /api/segments` - List all segments
   - `GET /api/segments/:name/customers` - Get segment customers
 
@@ -237,8 +239,18 @@ SUPABASE_DB_URL=postgresql://postgres:<password>@db.ttbjydvocmzubofowitg.supabas
 
 ---
 
-## 🧪 Testing Commands
+## 🧪 Testing with Postman
 
+**Recommended:** Use Postman for comprehensive API testing
+
+### Quick Start:
+1. Import `postman_collection.json` to Postman
+2. Set `SUPABASE_KEY` variable
+3. Run test cases
+
+**See:** `POSTMAN_GUIDE.md` for detailed instructions
+
+### Alternative - CLI Testing:
 ```bash
 # Test segments endpoint
 curl http://localhost:4000/api/segments | jq .
@@ -246,8 +258,8 @@ curl http://localhost:4000/api/segments | jq .
 # Test customers endpoint
 curl http://localhost:4000/api/segments/Champions/customers | jq .
 
-# Test Supabase REST API directly
-./scripts/testSupabaseAPI.sh
+# Test Supabase REST API directly (requires SUPABASE_KEY)
+curl -H "apikey: $SUPABASE_KEY" https://ttbjydvocmzubofowitg.supabase.co/rest/v1/customers
 ```
 
 ---
@@ -255,15 +267,19 @@ curl http://localhost:4000/api/segments/Champions/customers | jq .
 ## 📈 Data Flow Verification
 
 ✅ **Supabase** → REST API ✅
+
 - Successfully fetches customer data
 
 ✅ **Service Layer** → Models ✅
+
 - Data transformed to camelCase format
 
 ✅ **Backend API** → JSON Response ✅
+
 - Consistent, validated response format
 
 ⏳ **Frontend** → Display ⏳
+
 - Ready to integrate
 
 ---
