@@ -244,6 +244,7 @@ SUPABASE_DB_URL=postgresql://postgres:<password>@db.ttbjydvocmzubofowitg.supabas
 **Recommended:** Use Postman for comprehensive API testing
 
 ### Quick Start:
+
 1. Import `postman_collection.json` to Postman
 2. Set `SUPABASE_KEY` variable
 3. Run test cases
@@ -251,6 +252,7 @@ SUPABASE_DB_URL=postgresql://postgres:<password>@db.ttbjydvocmzubofowitg.supabas
 **See:** `POSTMAN_GUIDE.md` for detailed instructions
 
 ### Alternative - CLI Testing:
+
 ```bash
 # Test segments endpoint
 curl http://localhost:4000/api/segments | jq .

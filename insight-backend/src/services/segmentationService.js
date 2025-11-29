@@ -81,7 +81,7 @@ export async function getSegmentCustomers(segmentName) {
   try {
     // Fetch RFM features for segment
     const rfmData = await supabaseRequest('rfm_features', {
-      select: 'customer_id,recency,frequency,monetary,segment_name,rfm_score,last_purchase_date',
+      select: 'customer_id,recency,frequency,monetary,segment_name,last_purchase,last_purchase_date',
       order: 'monetary.desc',
     });
 
@@ -99,7 +99,7 @@ export async function getSegmentCustomers(segmentName) {
           frequency: row.frequency,
           monetary: row.monetary,
           segment_name: row.segment_name,
-          rfm_score: row.rfm_score,
+          last_purchase: row.last_purchase,
           last_purchase_date: row.last_purchase_date,
         });
         return customer.toJSON();

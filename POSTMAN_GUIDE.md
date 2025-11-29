@@ -5,9 +5,11 @@ Panduan lengkap untuk testing API menggunakan Postman.
 ## 📥 Import Collection
 
 ### Step 1: Download Collection
+
 File sudah tersedia di: `postman_collection.json`
 
 ### Step 2: Import ke Postman
+
 1. Buka Postman
 2. Click **File** → **Import**
 3. Pilih `postman_collection.json`
@@ -16,12 +18,14 @@ File sudah tersedia di: `postman_collection.json`
 ## 🔧 Setup Environment Variables
 
 ### Step 1: Get Supabase Key
+
 1. Login ke [Supabase Dashboard](https://app.supabase.com)
 2. Pilih project: `ttbjydvocmzubofowitg`
 3. Go to **Settings** → **API**
 4. Copy **anon public key**
 
 ### Step 2: Set Variable di Postman
+
 1. Buka collection: **iNsight RFM Segmentation API**
 2. Tab **Variables**
 3. Replace `YOUR_SUPABASE_ANON_KEY_HERE` dengan key yang sudah di-copy
@@ -39,12 +43,14 @@ SUPABASE_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 **Endpoint:** `http://localhost:4000/api/segments`
 
 **Steps:**
+
 1. Make sure backend server running: `npm run dev`
 2. Open Postman → **Segmentation folder**
 3. Click **Get All Segments**
 4. Click **Send**
 
 **Expected Response:**
+
 ```json
 {
   "status": "success",
@@ -69,12 +75,14 @@ SUPABASE_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 **Endpoint:** `https://ttbjydvocmzubofowitg.supabase.co/rest/v1/...`
 
 **Steps:**
+
 1. Buka **Supabase REST API (Direct) folder**
 2. Verify variables sudah set dengan SUPABASE_KEY
 3. Click **Get All Customers**
 4. Click **Send**
 
 **Expected Response:**
+
 ```json
 [
   {
@@ -94,6 +102,7 @@ SUPABASE_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ## 🧪 Test Cases
 
 ### ✅ Test 1: Get All Segments
+
 ```
 Method: GET
 URL: http://localhost:4000/api/segments
@@ -101,6 +110,7 @@ Expected: 200 OK, returns 3 segments (Champions, At Risk, Lost)
 ```
 
 ### ✅ Test 2: Get Champions Customers
+
 ```
 Method: GET
 URL: http://localhost:4000/api/segments/Champions/customers
@@ -108,6 +118,7 @@ Expected: 200 OK, returns 4 customers
 ```
 
 ### ✅ Test 3: Get At Risk Customers
+
 ```
 Method: GET
 URL: http://localhost:4000/api/segments/At%20Risk/customers
@@ -115,6 +126,7 @@ Expected: 200 OK, returns 1 customer
 ```
 
 ### ✅ Test 4: Get Lost Customers
+
 ```
 Method: GET
 URL: http://localhost:4000/api/segments/Lost/customers
@@ -122,16 +134,18 @@ Expected: 200 OK, returns 1 customer
 ```
 
 ### ✅ Test 5: Direct Supabase - Get Customers
+
 ```
 Method: GET
 URL: https://ttbjydvocmzubofowitg.supabase.co/rest/v1/customers
-Headers: 
+Headers:
   - apikey: {{SUPABASE_KEY}}
   - Authorization: Bearer {{SUPABASE_KEY}}
 Expected: 200 OK, returns all customers
 ```
 
 ### ✅ Test 6: Insert Test Customer (Supabase Direct)
+
 ```
 Method: POST
 URL: https://ttbjydvocmzubofowitg.supabase.co/rest/v1/customers
@@ -156,34 +170,42 @@ Expected: 201 Created
 ## 🔍 Troubleshooting
 
 ### ❌ 401 Unauthorized (Supabase Direct)
+
 **Cause:** SUPABASE_KEY tidak valid atau tidak di-set
 
 **Solution:**
+
 1. Verify key di Supabase Settings
 2. Update variable di Postman
 3. Pastikan Bearer token format benar
 
 ### ❌ 502 Bad Gateway (Backend API)
+
 **Cause:** Backend server tidak running
 
 **Solution:**
+
 ```bash
 cd insight-backend
 npm run dev
 ```
 
 ### ❌ Connection Timeout
+
 **Cause:** Network issue atau firewall
 
 **Solution:**
+
 1. Check internet connection
 2. Verify port 4000 bukan di-block
 3. Test direct Supabase API dulu
 
 ### ❌ CORS Error
+
 **Cause:** Backend belum configure CORS untuk frontend
 
 **Solution:**
+
 - Verify CORS middleware sudah aktif di `app.js`
 - Check Access-Control-Allow-Origin header
 
