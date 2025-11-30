@@ -18,13 +18,22 @@ console.log('✓ Supabase configured:', SUPABASE_URL);
  */
 export async function supabaseRequest(table, options = {}) {
   const url = new URL(`${SUPABASE_URL}/rest/v1/${table}`);
+  const method = options.method || 'GET';
 
-  // Build query parameters
-  if (options.select) url.searchParams.append('select', options.select);
-  if (options.filter) url.searchParams.append(options.filter.split('=')[0], options.filter.split('=')[1]);
-  if (options.order) url.searchParams.append('order', options.order);
-  if (options.limit) url.searchParams.append('limit', options.limit);
-  if (options.offset) url.searchParams.append('offset', options.offset);
+  // Build query parameters (only for GET/PATCH/DELETE)
+  if (method !== 'POST') {
+    if (options.select) url.searchParams.append('select', options.select);
+    if (options.order) url.searchParams.append('order', options.order);
+    if (options.limit) url.searchParams.append('limit', options.limit);
+    if (options.offset) url.searchParams.append('offset', options.offset);
+
+    // Add filter parameters
+    Object.keys(options).forEach((key) => {
+      if (!['method', 'body', 'select', 'order', 'limit', 'offset'].includes(key)) {
+        url.searchParams.append(key, options[key]);
+      }
+    });
+  }
 
   const headers = {
     'Content-Type': 'application/json',
@@ -32,19 +41,38 @@ export async function supabaseRequest(table, options = {}) {
     'Authorization': `Bearer ${SUPABASE_KEY}`,
   };
 
+  // For POST and PATCH, add Prefer header to return data
+  if (method === 'POST' || method === 'PATCH') {
+    headers['Prefer'] = 'return=representation';
+  }
+
   try {
-    const response = await fetch(url.toString(), {
-      method: options.method || 'GET',
+    const fetchOptions = {
+      method,
       headers,
-      ...(options.body && { body: JSON.stringify(options.body) }),
-    });
+    };
+
+    if (options.body) {
+      fetchOptions.body = JSON.stringify(options.body);
+    }
+
+    const response = await fetch(url.toString(), fetchOptions);
 
     if (!response.ok) {
-      const error = await response.json();
+      let error;
+      try {
+        error = await response.json();
+      } catch (e) {
+        error = { message: response.statusText };
+      }
       throw new Error(`Supabase error: ${error.message || response.statusText}`);
     }
 
-    const data = await response.json();
+    // Handle empty responses (e.g., DELETE)
+    const text = await response.text();
+    if (!text) return null;
+
+    const data = JSON.parse(text);
     return data;
   } catch (error) {
     console.error(`❌ Supabase request failed (${table}):`, error.message);

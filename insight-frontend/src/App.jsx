@@ -2,14 +2,16 @@ import React, { useState } from "react";
 import { Header } from "./components/layout/Header";
 import { Sidebar } from "./components/layout/Sidebar";
 import { SegmentationPage } from "./components/segmentation/SegmentationPage";
+import EmailCMSPage from "./components/email/EmailCMSPage";
 
 const App = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [activePage, setActivePage] = useState("segmentation"); // segmentation, email
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
       {/* Sidebar */}
-      <Sidebar isOpen={sidebarOpen} />
+      <Sidebar isOpen={sidebarOpen} activePage={activePage} setActivePage={setActivePage} />
 
       {/* Page wrapper */}
       <div className="flex-1 flex flex-col">
@@ -21,7 +23,8 @@ const App = () => {
           }`}
         >
           <div className="p-6">
-            <SegmentationPage />
+            {activePage === "segmentation" && <SegmentationPage />}
+            {activePage === "email" && <EmailCMSPage />}
           </div>
         </main>
       </div>

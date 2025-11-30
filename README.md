@@ -15,10 +15,10 @@
 untuk menghasilkan:
 
 - **Customer Segmentation** berbasis machine learning (K-Means Clustering)
-- **AI Persona**: AI Agent berbasis LLM Gemini yang menjelaskan pain points, goals, dan behavior traits setiap segmen customer  
+- **AI Persona**: AI Agent berbasis LLM Gemini yang menjelaskan pain points, goals, dan behavior traits setiap segmen customer
 - **AI Strategy**: AI Agent berbasis LLM Gemini yang men-generate strategi marketing yang relevan per segmen di antaranya targeting, positioning, dan campaign ideas dan personalized promo & retention plan
 - **Churn Early Warning System** yang mengidentifikasi pelanggan (cth: sleeping regulars, price-sensitive one-timers) dan memberikan automation email
-- **Email CMS**: pengelolaan email yang memungkinkan pembuatan, pengeditan, dan pengiriman konten email marketing secara terstruktur dan dapat dipersonalisasi sesuai strategi segmen pelanggan
+- **Email CMS**: Sistem pengelolaan email template dan campaign yang terintegrasi dengan segmentasi customer, mendukung personalisasi konten dengan variable substitution ({{customer_name}}, {{segment_name}}, dll)
 
 Dibangun sebagai capstone project Asah 2025, iNsight didesain dengan arsitektur modern, clean, dan scalable.
 
@@ -26,14 +26,14 @@ Dibangun sebagai capstone project Asah 2025, iNsight didesain dengan arsitektur 
 
 ## 🧪 Tech Stack
 
-| Layer | Technology |
-|-------|------------|
-| **Frontend** | React 19, Vite 7, Tailwind CSS 4, Lucide React |
-| **Backend** | Node.js 22, Express 4, ES Modules |
-| **Database** | Supabase (PostgreSQL) - REST API |
-| **Machine Learning** | Python 3.12, Pandas, NumPy, Scikit-Learn, PCA |
-| **AI** | Gemini LLM (AI Agent) |
-| **Tools** | Git, GitHub, Nodemon |
+| Layer                | Technology                                     |
+| -------------------- | ---------------------------------------------- |
+| **Frontend**         | React 19, Vite 7, Tailwind CSS 4, Lucide React |
+| **Backend**          | Node.js 22, Express 4, ES Modules              |
+| **Database**         | Supabase (PostgreSQL) - REST API               |
+| **Machine Learning** | Python 3.12, Pandas, NumPy, Scikit-Learn, PCA  |
+| **AI**               | Gemini LLM (AI Agent)                          |
+| **Tools**            | Git, GitHub, Nodemon                           |
 
 ---
 
@@ -145,11 +145,13 @@ python rfm_pipeline.py
 ### Supabase Configuration
 
 1. **Create Supabase Project**
+
    - Go to [supabase.com](https://supabase.com)
    - Create new project
    - Copy Project URL and API Key
 
 2. **Get Connection Details**
+
    - Go to Project Settings → API
    - Copy `URL` and `anon public` key
    - Go to Database → Connection String
@@ -165,6 +167,7 @@ python rfm_pipeline.py
 ### Database Schema
 
 Tables already created:
+
 - `customers` (50,000 rows)
 - `products` (12 rows)
 - `transactions` (100,000 rows)
@@ -182,12 +185,14 @@ Tables already created:
 ### Development Mode
 
 **Terminal 1 - Backend:**
+
 ```bash
 cd insight-backend
 npm run dev
 ```
 
 **Terminal 2 - Frontend:**
+
 ```bash
 cd insight-frontend
 npm run dev
@@ -205,14 +210,30 @@ npm run dev
 
 ### Segmentation API
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/segments` | Get all segments with statistics |
-| GET | `/api/segments/:name/customers` | Get customers by segment |
+| Method | Endpoint                        | Description                      |
+| ------ | ------------------------------- | -------------------------------- |
+| GET    | `/api/segments`                 | Get all segments with statistics |
+| GET    | `/api/segments/:name/customers` | Get customers by segment         |
+
+### Email CMS API
+
+| Method | Endpoint                         | Description               |
+| ------ | -------------------------------- | ------------------------- |
+| GET    | `/api/email/templates`           | Get all email templates   |
+| GET    | `/api/email/templates/:id`       | Get template by ID        |
+| POST   | `/api/email/templates`           | Create new email template |
+| PATCH  | `/api/email/templates/:id`       | Update email template     |
+| DELETE | `/api/email/templates/:id`       | Delete email template     |
+| GET    | `/api/email/campaigns`           | Get all campaigns         |
+| GET    | `/api/email/campaigns/:id`       | Get campaign by ID        |
+| POST   | `/api/email/campaigns`           | Create new campaign       |
+| PATCH  | `/api/email/campaigns/:id`       | Update campaign           |
+| GET    | `/api/email/campaigns/:id/stats` | Get campaign statistics   |
 
 ### Example Response
 
 **GET /api/segments**
+
 ```json
 {
   "status": "success",
@@ -230,6 +251,27 @@ npm run dev
 }
 ```
 
+**GET /api/email/templates**
+
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "templateId": "template_1764437250767",
+      "templateName": "Welcome Email - Premium Loyalist",
+      "subject": "Terima kasih atas kesetiaan Anda!",
+      "body": "<h1>Halo {{customer_name}},</h1><p>...",
+      "segmentId": "premium-loyalist",
+      "status": "active",
+      "createdAt": "2025-11-29T17:27:31.310004",
+      "tags": ["welcome", "premium", "discount"]
+    }
+  ],
+  "count": 1
+}
+```
+
 ---
 
 ## 🧪 Testing
@@ -242,11 +284,68 @@ curl http://localhost:4000/api/segments
 
 # Get specific segment customers
 curl "http://localhost:4000/api/segments/Premium%20Loyalist/customers"
+
+# Get email templates
+curl http://localhost:4000/api/email/templates
+
+# Create email template
+curl -X POST http://localhost:4000/api/email/templates \
+  -H "Content-Type: application/json" \
+  -d '{
+    "template_name": "Welcome Email - Premium Loyalist",
+    "subject": "Terima kasih {{customer_name}}!",
+    "body": "<h1>Halo {{customer_name}}</h1><p>Selamat datang di program loyalitas kami!</p>",
+    "segment_id": "premium-loyalist",
+    "status": "active",
+    "created_by": "admin",
+    "tags": ["welcome", "premium"]
+  }'
 ```
 
 ### Test with Postman
 
 Import the provided collection and test all endpoints.
+
+---
+
+## 📧 Email CMS Features
+
+### Template Management
+
+- Create, edit, and delete email templates
+- Support for HTML content with variable substitution
+- Filter templates by status (draft, active, archived)
+- Tag-based organization
+- Target specific customer segments
+
+### Variable Substitution
+
+Email templates support personalization variables:
+
+- `{{customer_name}}` - Customer name
+- `{{segment_name}}` - Segment name (Premium Loyalist, Rising Stars, dll)
+- `{{recency}}` - Days since last purchase
+- `{{frequency}}` - Purchase frequency count
+- `{{monetary}}` - Total purchase value
+
+### Campaign Management
+
+- Create campaigns from templates
+- Schedule campaign sends
+- Track campaign metrics:
+  - Total sent & delivered
+  - Open rate & click rate
+  - Delivery statistics
+- Filter campaigns by status (draft, scheduled, sending, sent)
+
+### Example Use Cases
+
+1. **Welcome Campaign**: Send welcome emails to new customers in Rising Stars segment
+2. **Retention Campaign**: Re-engage Sleeping Regulars with personalized offers
+3. **Loyalty Rewards**: Thank Premium Loyalists with exclusive discounts
+4. **Win-back Campaign**: Target Price-Sensitive One-Timers with promotional codes
+
+For detailed Email CMS documentation, see [EMAIL_CMS_DOCUMENTATION.md](./EMAIL_CMS_DOCUMENTATION.md)
 
 ---
 
@@ -307,8 +406,8 @@ This project is created for educational purposes as part of Asah 2025 capstone p
 
 ## 👤 Authors
 
-| Name | Role |
-|------|------|
+| Name                  | Role                                        |
+| --------------------- | ------------------------------------------- |
 | **T. Sofia Chairani** | Business Intelligence, Full-Stack Developer |
 
 ---
