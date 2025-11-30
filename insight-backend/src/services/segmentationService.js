@@ -1,82 +1,118 @@
 // src/services/segmentationService.js
-import pool from "../db.js";
+/**
+ * Segmentation Service - Supabase REST API
+ * All database operations use Supabase
+ */
+
+import { supabaseRequest } from '../config/db.js';
+import Segment from '../models/Segment.js';
+import Customer from '../models/Customer.js';
 
 /**
- * Ambil ringkasan semua segmen untuk card di halaman Segmentation.
+ * Get all segments with summary statistics
  */
 export async function getSegmentsSummary() {
-  const query = `
-    SELECT
-      rf.segment_name,
-      COALESCE(s.segment_id, NULL) AS segment_id,
-      COALESCE(s.description, '') AS description,
-      COUNT(*)                      AS customer_count,
-      ROUND(AVG(rf.recency))        AS avg_recency,
-      ROUND(AVG(rf.frequency))      AS avg_frequency,
-      ROUND(AVG(rf.monetary))       AS avg_monetary
-    FROM rfm_features rf
-    LEFT JOIN segments s
-      ON s.segment_name = rf.segment_name
-    GROUP BY rf.segment_name, s.segment_id, s.description
-    ORDER BY customer_count DESC;
-  `;
+  try {
+    // Fetch RFM features grouped by segment
+    const rfmData = await supabaseRequest('rfm_features', {
+      select: 'segment_name,recency,frequency,monetary',
+    });
 
-  const { rows } = await pool.query(query);
+    if (!rfmData || rfmData.length === 0) {
+      throw new Error('No RFM data found');
+    }
 
-  return rows.map((row) => ({
-    id: row.segment_id || row.segment_name, // kalau belum ada segment_id, pakai nama
-    name: row.segment_name,
-    description: row.description,
-    customerCount: Number(row.customer_count),
-    avgRecency: row.avg_recency !== null ? Number(row.avg_recency) : null,
-    avgFrequency: row.avg_frequency !== null ? Number(row.avg_frequency) : null,
-    avgMonetary: row.avg_monetary !== null ? Number(row.avg_monetary) : null,
-  }));
+    // Group and calculate statistics
+    const segmentMap = {};
+
+    rfmData.forEach((row) => {
+      const segment = row.segment_name;
+      if (!segmentMap[segment]) {
+        segmentMap[segment] = {
+          segment_name: segment,
+          customers: [],
+          total_recency: 0,
+          total_frequency: 0,
+          total_monetary: 0,
+        };
+      }
+
+      segmentMap[segment].customers.push(row);
+      segmentMap[segment].total_recency += row.recency || 0;
+      segmentMap[segment].total_frequency += row.frequency || 0;
+      segmentMap[segment].total_monetary += parseFloat(row.monetary || 0);
+    });
+
+    // Fetch segment definitions
+    const segments = await supabaseRequest('segments', {
+      select: 'segment_id,segment_name,description',
+    });
+
+    // Combine data with models
+    const result = Object.keys(segmentMap).map((segmentName) => {
+      const data = segmentMap[segmentName];
+      const segmentInfo = segments.find((s) => s.segment_name === segmentName) || {};
+      const count = data.customers.length;
+
+      const segment = new Segment({
+        segment_id: segmentInfo.segment_id || segmentName.toLowerCase().replace(/\s+/g, ''),
+        segment_name: segmentName,
+        description: segmentInfo.description || '',
+        customer_count: count,
+        avg_recency: count > 0 ? Math.round(data.total_recency / count) : null,
+        avg_frequency: count > 0 ? Math.round(data.total_frequency / count) : null,
+        avg_monetary: count > 0 ? Math.round(data.total_monetary / count) : null,
+      });
+
+      return segment.toJSON();
+    });
+
+    return result;
+  } catch (error) {
+    console.error('❌ Error in getSegmentsSummary:', error.message);
+    throw error;
+  }
 }
 
 /**
- * Ambil detail segmen dari tabel segments.
- * Param boleh segment_id (slug) ATAU segment_name.
- */
-export async function getSegmentDetail(idOrName) {
-  const query = `
-    SELECT
-      s.segment_id,
-      s.segment_name,
-      s.description
-    FROM segments s
-    WHERE s.segment_id = $1
-       OR s.segment_name = $1
-    LIMIT 1;
-  `;
-
-  const { rows } = await pool.query(query, [idOrName]);
-  return rows[0] || null;
-}
-
-/**
- * Daftar customer untuk segmen tertentu.
- * Di sini param adalah segment_name yang sudah pasti benar.
+ * Get all customers in a specific segment
  */
 export async function getSegmentCustomers(segmentName) {
-  const query = `
-    SELECT
-      c.customer_id,
-      c.name,
-      c.email,
-      c.city,
-      c.age,
-      rf.recency,
-      rf.frequency,
-      rf.monetary,
-      rf.last_purchase_date
-    FROM rfm_features rf
-    JOIN customers c
-      ON c.customer_id = rf.customer_id
-    WHERE rf.segment_name = $1
-    ORDER BY rf.monetary DESC;
-  `;
+  try {
+    // Fetch RFM features for segment
+    const rfmData = await supabaseRequest('rfm_features', {
+      select: 'customer_id,recency,frequency,monetary,segment_name,rfm_score,last_purchase_date',
+      order: 'monetary.desc',
+    });
 
-  const { rows } = await pool.query(query, [segmentName]);
-  return rows;
+    if (!rfmData || rfmData.length === 0) {
+      throw new Error(`No customers found for segment: ${segmentName}`);
+    }
+
+    // Filter by segment name
+    const customers = rfmData
+      .filter((row) => row.segment_name === segmentName)
+      .map((row) => {
+        const customer = new Customer({
+          customer_id: row.customer_id,
+          recency: row.recency,
+          frequency: row.frequency,
+          monetary: row.monetary,
+          segment_name: row.segment_name,
+          rfm_score: row.rfm_score,
+          last_purchase_date: row.last_purchase_date,
+        });
+        return customer.toJSON();
+      });
+
+    return customers;
+  } catch (error) {
+    console.error(`❌ Error in getSegmentCustomers (${segmentName}):`, error.message);
+    throw error;
+  }
 }
+
+export default {
+  getSegmentsSummary,
+  getSegmentCustomers,
+};
