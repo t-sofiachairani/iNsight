@@ -32,7 +32,7 @@ export const SegmentationPage = () => {
     );
   }
 
-  const selectedSeg = segments.find((s) => s.id === selectedSegment);
+  const selectedSeg = segments.find((s) => s.name === selectedSegment);
 
   return (
     <div className="space-y-6">

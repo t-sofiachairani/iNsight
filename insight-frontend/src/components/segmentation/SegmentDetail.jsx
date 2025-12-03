@@ -1,297 +1,326 @@
-import React from "react";
+// src/components/segmentation/SegmentDetail.jsx
+import React, { useMemo, useState, useEffect } from "react";
 import {
   ArrowLeft,
+  Mail,
+  Phone,
   Clock,
   ShoppingBag,
   Wallet,
-  Users,
-  Bot,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
-import { AICard } from "./AICard";
 
-export const SegmentDetail = ({ segment, customers, onBack }) => {
-  const [persona, setPersona] = React.useState(null);
-  const [strategy, setStrategy] = React.useState(null);
-  const [loadingAI, setLoadingAI] = React.useState(false);
+const formatCurrency = (value) => {
+  if (value == null) return "-";
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(value);
+};
 
-  // --- PAGINATION STATE ---
-  const PAGE_SIZE = 10;
-  const [page, setPage] = React.useState(1);
+const formatDate = (dateStr) => {
+  if (!dateStr) return "-";
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return "-";
+  return d.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
 
-  // reset ke halaman 1 kalau pindah segmen
-  React.useEffect(() => {
-    setPage(1);
-  }, [segment?.id, segment?.name]);
-
-  const handleGenerate = async () => {
-    setLoadingAI(true);
-
-    // TODO: nanti sambungkan ke backend AI (Gemini / dsb)
-    await new Promise((r) => setTimeout(r, 800));
-
-    setPersona({
-      title: `${segment.name} Persona`,
-      description:
-        "Mereka adalah pelanggan yang sangat menghargai kualitas, loyal terhadap brand, dan responsif terhadap penawaran eksklusif.",
-    });
-    setStrategy({
-      title: "Strategi Retensi & Upsell",
-      description:
-        "Berikan program loyalti bertingkat, early access produk baru, dan komunikasi personal via email / WhatsApp.",
-    });
-
-    setLoadingAI(false);
-  };
-
-  // total customer se-SATU segmen:
-  // 1) pakai agregat dari backend (customerCount / total_customers)
-  // 2) fallback ke panjang array customers di front-end
-  const totalCustomersSegment =
-    segment.customerCount ??
-    segment.total_customers ??
-    (customers?.length || 0);
-
-  // total row yang sedang dimuat di front-end
-  const totalRows = customers?.length || 0;
-  const totalPages = totalRows > 0 ? Math.ceil(totalRows / PAGE_SIZE) : 1;
-  const startIndex = (page - 1) * PAGE_SIZE;
-  const endIndex = Math.min(startIndex + PAGE_SIZE, totalRows);
-  const pagedCustomers =
-    customers && customers.length > 0
-      ? customers.slice(startIndex, endIndex)
-      : [];
-
-  const formatRecencyLabel = (recencyValue, explicitLabel) => {
-    if (explicitLabel) return explicitLabel;
-    if (recencyValue == null) return "-";
-
-    const days = Number(recencyValue);
-    if (Number.isNaN(days)) return "-";
-    if (days === 0) return "Hari ini";
-    if (days === 1) return "1 hari lalu";
-    if (days < 7) return `${days} hari lalu`;
-    const weeks = Math.round(days / 7);
-    if (weeks < 4) return `${weeks} minggu lalu`;
+const formatRecencyLabel = (days) => {
+  if (days == null) return "-";
+  if (days >= 365) {
+    const years = Math.round(days / 365);
+    return `${years} tahun lalu`;
+  }
+  if (days >= 30) {
     const months = Math.round(days / 30);
     return `${months} bulan lalu`;
-  };
+  }
+  return `${days} hari lalu`;
+};
 
-  const formatMonetary = (value) => {
-    if (value == null) return "-";
-    const num = Number(value);
-    if (Number.isNaN(num)) return "-";
-    return `Rp ${num.toLocaleString("id-ID")}`;
-  };
+export const SegmentDetail = ({ segment, customers, loading, onBack }) => {
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
-  const handlePrev = () => {
-    if (page > 1) setPage((p) => p - 1);
-  };
+  useEffect(() => {
+    // kalau pindah segmen, reset ke page 1
+    setPage(1);
+  }, [segment?.id]);
 
-  const handleNext = () => {
-    if (page < totalPages) setPage((p) => p + 1);
-  };
+  const totalRows = customers?.length || 0;
+
+  const pagedCustomers = useMemo(() => {
+    if (!customers || customers.length === 0) return [];
+    const start = (page - 1) * pageSize;
+    return customers.slice(start, start + pageSize);
+  }, [customers, page]);
+
+  const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
+  const startRow = totalRows === 0 ? 0 : (page - 1) * pageSize + 1;
+  const endRow = Math.min(page * pageSize, totalRows);
+
+  const avgRecency = segment?.avgRecency ?? null;
+  const avgFrequency = segment?.avgFrequency ?? null;
+  const avgMonetary = segment?.avgMonetary ?? null;
 
   return (
-    <section className="space-y-6">
-      {/* HEADER DETAIL */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={onBack}
-            className="p-2 rounded-full hover:bg-slate-100 text-slate-600"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <div>
-            <h2 className="text-xl font-bold text-slate-900">
-              {segment.name}
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              RFM Segment Analysis &amp; Customer List
-            </p>
-          </div>
-        </div>
-
-        {/* Kanan: total customer di segmen */}
-        <div className="hidden sm:flex items-center gap-2 bg-slate-100 rounded-2xl px-4 py-2">
-          <Users className="w-4 h-4 text-slate-600" />
-          <div className="text-right">
-            <p className="text-xs text-slate-500">Customers in segment</p>
-            <p className="text-sm font-semibold text-slate-900">
-              {totalCustomersSegment.toLocaleString("id-ID")}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* MINI STATS RFM SEGMENT */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-100 p-4 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
-            <Clock className="w-4 h-4 text-slate-600" />
-          </div>
-          <div>
-            <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wide">
-              Avg. Recency
-            </p>
-            <p className="text-sm font-semibold text-slate-900">
-              {segment.avgRecency != null
-                ? `${segment.avgRecency} hari`
-                : "-"}
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-100 p-4 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
-            <ShoppingBag className="w-4 h-4 text-slate-600" />
-          </div>
-          <div>
-            <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wide">
-              Avg. Frequency
-            </p>
-            <p className="text-sm font-semibold text-slate-900">
-              {segment.avgFrequency != null ? segment.avgFrequency : "-"} orders
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-100 p-4 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
-            <Wallet className="w-4 h-4 text-slate-600" />
-          </div>
-          <div>
-            <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wide">
-              Avg. Monetary
-            </p>
-            <p className="text-sm font-semibold text-slate-900">
-              {segment.avgMonetary != null
-                ? `Rp ${Number(segment.avgMonetary).toLocaleString("id-ID")}`
-                : "-"}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* AI CARDS */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <AICard
-          type="persona"
-          loading={loadingAI}
-          title={persona?.title}
-          description={persona?.description}
-          onGenerate={handleGenerate}
-        />
-        <AICard
-          type="strategy"
-          loading={loadingAI}
-          title={strategy?.title}
-          description={strategy?.description}
-          onGenerate={handleGenerate}
-        />
-      </div>
-
-      {/* CUSTOMER TABLE */}
-      <div className="bg-white rounded-3xl border border-slate-100 overflow-hidden">
-        <div className="px-6 py-3 border-b border-slate-100 flex items-center gap-2">
-          <Users className="w-4 h-4 text-slate-500" />
-          <p className="text-xs font-semibold text-slate-700">
-            Customer Profile
+    <div className="space-y-6">
+      {/* HEADER + BACK */}
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </button>
+        <div>
+          <h2 className="text-xl font-bold text-slate-900">
+            {segment?.name || "-"}
+          </h2>
+          <p className="text-xs text-slate-500">
+            RFM Segment Analysis &amp; Customer List
           </p>
-          <span className="ml-auto text-[11px] text-slate-400">
-            Showing{" "}
-            {totalRows === 0 ? 0 : startIndex + 1}–
-            {endIndex} of {totalRows.toLocaleString("id-ID")} rows
+        </div>
+
+        <div className="ml-auto flex items-center gap-2 text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-slate-100 text-slate-600">
+            <span className="text-[10px] font-semibold tracking-wide uppercase">
+              Customers in segment
+            </span>
+            <span className="font-semibold text-slate-900">
+              {segment?.customerCount?.toLocaleString("id-ID") || 0}
+            </span>
           </span>
         </div>
+      </div>
 
-        {!pagedCustomers || pagedCustomers.length === 0 ? (
-          <div className="p-6 text-sm text-slate-500 text-center">
+      {/* METRIC CARDS */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* AVG RECENCY */}
+        <div className="bg-white rounded-3xl border border-slate-100 p-4 flex items-center gap-3 shadow-sm">
+          <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center">
+            <Clock className="w-4 h-4 text-slate-400" />
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+              Avg. Recency
+            </span>
+            <span className="text-[16px] font-bold text-slate-900">
+              {avgRecency != null ? `${avgRecency} hari` : "-"}
+            </span>
+          </div>
+        </div>
+
+        {/* AVG FREQUENCY */}
+        <div className="bg-white rounded-3xl border border-slate-100 p-4 flex items-center gap-3 shadow-sm">
+          <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center">
+            <ShoppingBag className="w-4 h-4 text-slate-400" />
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+              Avg. Frequency
+            </span>
+            <span className="text-[16px] font-bold text-slate-900">
+              {avgFrequency != null ? `${avgFrequency} orders` : "-"}
+            </span>
+          </div>
+        </div>
+
+        {/* AVG MONETARY */}
+        <div className="bg-white rounded-3xl border border-slate-100 p-4 flex items-center gap-3 shadow-sm">
+          <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center">
+            <Wallet className="w-4 h-4 text-slate-400" />
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+              Avg. Monetary
+            </span>
+            <span className="text-[16px] font-bold text-slate-900">
+              {avgMonetary != null ? formatCurrency(avgMonetary) : "-"}
+            </span>
+          </div>
+        </div>
+      </section>
+
+
+      {/* AI CARDS */}
+      <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)] gap-6">
+        {/* AI Persona */}
+        <div className="bg-white rounded-3xl border border-slate-100 p-6 flex flex-col gap-3">
+          <p className="text-[11px] font-semibold text-amber-500 uppercase tracking-wide">
+            ✨ AI Persona
+          </p>
+          <h3 className="text-sm font-semibold text-slate-900">
+            Generate AI Customer Persona
+          </h3>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Generate a storytelling profile for this segment: motivations,
+            behavior, and buying triggers you can use for campaigns.
+          </p>
+          <button className="mt-2 inline-flex items-center justify-center px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition">
+            ⚡ Generate with AI
+          </button>
+        </div>
+
+        {/* AI Strategy */}
+        <div className="bg-white rounded-3xl border border-slate-100 p-6 flex flex-col gap-3">
+          <p className="text-[11px] font-semibold text-indigo-500 uppercase tracking-wide">
+            ✨ AI Strategy
+          </p>
+          <h3 className="text-sm font-semibold text-slate-900">
+            Generate AI Business Strategy
+          </h3>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Generate practical campaign ideas, retention levers, and upsell
+            strategy tailored to this segment&apos;s spending and engagement.
+          </p>
+          <button className="mt-2 inline-flex items-center justify-center px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition">
+            ⚡ Generate with AI
+          </button>
+        </div>
+      </section>
+
+      {/* CUSTOMER PROFILE TABLE */}
+      <section className="bg-white rounded-3xl border border-slate-100 p-6">
+        <div className="flex items-baseline justify-between mb-4">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">
+              Customer Profile
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              Detailed list of customers in this segment, sorted by value.
+            </p>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="py-10 text-center text-xs text-slate-500">
+            Loading customers...
+          </div>
+        ) : totalRows === 0 ? (
+          <div className="py-10 text-center text-xs text-slate-500">
             Belum ada customer pada segmen ini.
           </div>
         ) : (
           <>
+            {/* TABLE */}
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
-                  <tr>
-                    <th className="px-6 py-3 text-left">Customer Profile</th>
-                    <th className="px-6 py-3 text-left">Contact Info</th>
-                    <th className="px-6 py-3 text-left">
+              <table className="min-w-full text-xs">
+                <thead>
+                  <tr className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide border-b border-slate-100">
+                    <th className="py-2 pr-4 text-left">Customer Profile</th>
+                    <th className="py-2 px-4 text-left">Contact Info</th>
+                    <th className="py-2 px-4 text-left">
                       Last Purchase (Recency)
                     </th>
-                    <th className="px-6 py-3 text-left">
+                    <th className="py-2 px-4 text-left">
                       Total Orders (Frequency)
                     </th>
-                    <th className="px-6 py-3 text-left">
+                    <th className="py-2 pl-4 text-right">
                       Total Spend (Monetary)
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {pagedCustomers.map((c) => {
-                    const id = c.id || c.customer_id;
-                    const name = c.name || "-";
-                    const age = c.age;
-                    const email = c.email;
-                    const phone = c.phone || c.phone_number;
-                    const recencyLabel = formatRecencyLabel(
-                      c.recency,
-                      c.recencyLabel
-                    );
-                    const frequency = c.frequency;
-                    const monetaryLabel = formatMonetary(c.monetary);
+                <tbody>
+                  {pagedCustomers.map((cust, idx) => {
+                    const phone =
+                      cust.phone ||
+                      cust.phoneNumber ||
+                      cust.phone_number ||
+                      null;
+
+                    const displayName =
+                      cust.name || `Customer ${cust.customerId}`;
 
                     return (
-                      <tr key={id} className="hover:bg-slate-50">
-                        {/* Profile */}
-                        <td className="px-6 py-4">
+                      <tr
+                        key={cust.customerId || idx}
+                        className="border-b border-slate-50 hover:bg-slate-50/60"
+                      >
+                        {/* CUSTOMER PROFILE: avatar + name + id + age/city */}
+                        <td className="py-3 pr-4 align-top">
                           <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-xs font-semibold text-slate-700">
-                              {name.charAt(0)}
+                            <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-[11px] font-semibold text-slate-600">
+                              {displayName.charAt(0)}
                             </div>
-                            <div>
-                              <p className="text-sm font-semibold text-slate-900">
-                                {name}
-                              </p>
-                              {age && (
-                                <p className="text-xs text-slate-500">
-                                  {age} Years Old
-                                </p>
+                            <div className="flex flex-col">
+                              <span className="text-xs font-semibold text-slate-900">
+                                {displayName}
+                              </span>
+                              <span className="text-[11px] text-slate-500">
+                                ID: {cust.customerId}
+                              </span>
+                              {(cust.age != null || cust.city) && (
+                                <span className="text-[11px] text-slate-500">
+                                  {cust.age != null
+                                    ? `${cust.age} tahun`
+                                    : ""}
+                                  {cust.age != null && cust.city ? " • " : ""}
+                                  {cust.city || ""}
+                                </span>
                               )}
                             </div>
                           </div>
                         </td>
 
-                        {/* Contact */}
-                        <td className="px-6 py-4 text-xs text-slate-600">
-                          {email && <div>{email}</div>}
-                          {phone && <div>{phone}</div>}
+                        {/* CONTACT INFO: email + phone */}
+                        <td className="py-3 px-4 align-top">
+                          <div className="flex flex-col gap-1 text-[11px] text-slate-600">
+                            {cust.email && (
+                              <div className="flex items-center gap-2">
+                                <Mail className="w-3 h-3 text-slate-400" />
+                                <span className="truncate max-w-[180px]">
+                                  {cust.email}
+                                </span>
+                              </div>
+                            )}
+                            {phone && (
+                              <div className="flex items-center gap-2">
+                                <Phone className="w-3 h-3 text-slate-400" />
+                                <span>{phone}</span>
+                              </div>
+                            )}
+                            {!cust.email && !phone && (
+                              <span className="text-slate-400">-</span>
+                            )}
+                          </div>
                         </td>
 
-                        {/* Recency */}
-                        <td className="px-6 py-4 text-xs text-slate-700">
-                          <div className="inline-flex items-center gap-1">
+                        {/* LAST PURCHASE (RECENCY) */}
+                        <td className="py-3 px-4 align-top">
+                          <div className="flex items-center gap-2 text-[11px] text-slate-600">
                             <Clock className="w-3 h-3 text-slate-400" />
-                            {recencyLabel}
+                            <div className="flex flex-col">
+                              <span>{formatDate(cust.lastPurchaseDate)}</span>
+                              <span className="text-slate-500">
+                                {formatRecencyLabel(cust.recency)}
+                              </span>
+                            </div>
                           </div>
                         </td>
 
-                        {/* Frequency */}
-                        <td className="px-6 py-4 text-xs text-slate-700">
-                          <div className="inline-flex items-center gap-1">
+                        {/* TOTAL ORDERS (FREQUENCY) */}
+                        <td className="py-3 px-4 align-top">
+                          <div className="flex items-center gap-2 text-[11px] text-slate-600">
                             <ShoppingBag className="w-3 h-3 text-slate-400" />
-                            {frequency != null ? `${frequency} orders` : "-"}
+                            <span>
+                              {cust.frequency != null
+                                ? `${cust.frequency} orders`
+                                : "-"}
+                            </span>
                           </div>
                         </td>
 
-                        {/* Monetary */}
-                        <td className="px-6 py-4 text-xs text-slate-700">
-                          <div className="inline-flex items-center gap-1">
+                        {/* TOTAL SPEND (MONETARY) */}
+                        <td className="py-3 pl-4 pr-1 text-right align-top">
+                          <div className="flex items-center justify-end gap-1 text-[11px] font-semibold text-slate-900">
                             <Wallet className="w-3 h-3 text-slate-400" />
-                            {monetaryLabel}
+                            <span>{formatCurrency(cust.monetary)}</span>
                           </div>
                         </td>
                       </tr>
@@ -302,40 +331,47 @@ export const SegmentDetail = ({ segment, customers, onBack }) => {
             </div>
 
             {/* PAGINATION FOOTER */}
-            <div className="px-6 py-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+            <div className="mt-4 flex items-center justify-between text-[11px] text-slate-500">
               <span>
-                Page {page} of {totalPages}
+                Showing {startRow.toLocaleString("id-ID")}–
+                {endRow.toLocaleString("id-ID")} of{" "}
+                {totalRows.toLocaleString("id-ID")} rows
               </span>
-              <div className="inline-flex items-center gap-1">
+              <div className="flex items-center gap-2">
                 <button
-                  onClick={handlePrev}
+                  type="button"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page === 1}
-                  className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-xs ${
+                  className={`px-3 py-1 rounded-full border text-xs ${
                     page === 1
                       ? "border-slate-200 text-slate-300 cursor-not-allowed"
-                      : "border-slate-300 text-slate-600 hover:bg-slate-50"
+                      : "border-slate-300 text-slate-700 hover:bg-slate-50"
                   }`}
                 >
-                  <ChevronLeft className="w-3 h-3" />
                   Prev
                 </button>
+                <span className="text-[11px]">
+                  Page {page} of {totalPages}
+                </span>
                 <button
-                  onClick={handleNext}
+                  type="button"
+                  onClick={() =>
+                    setPage((p) => Math.min(totalPages, p + 1))
+                  }
                   disabled={page === totalPages}
-                  className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-xs ${
+                  className={`px-3 py-1 rounded-full border text-xs ${
                     page === totalPages
                       ? "border-slate-200 text-slate-300 cursor-not-allowed"
-                      : "border-slate-300 text-slate-600 hover:bg-slate-50"
+                      : "border-slate-300 text-slate-700 hover:bg-slate-50"
                   }`}
                 >
                   Next
-                  <ChevronRight className="w-3 h-3" />
                 </button>
               </div>
             </div>
           </>
         )}
-      </div>
-    </section>
+      </section>
+    </div>
   );
 };

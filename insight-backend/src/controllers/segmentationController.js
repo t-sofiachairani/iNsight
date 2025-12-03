@@ -1,53 +1,63 @@
+// src/controllers/segmentationController.js
 import {
   getSegmentsSummary,
   getSegmentCustomers,
-} from '../services/segmentationService.js';
+} from "../services/segmentationService.js";
 
 /**
  * GET /api/segments
- * Get all segments with summary statistics
  */
-export async function handleGetSegments(req, res, next) {
+export async function handleGetSegments(req, res) {
   try {
     const segments = await getSegmentsSummary();
 
     return res.json({
-      status: 'success',
+      status: "success",
       data: segments,
-      timestamp: new Date().toISOString(),
     });
   } catch (err) {
-    console.error('❌ Error in handleGetSegments:', err.message);
-    next(err);
+    console.error("Error getSegments:", err);
+    return res.status(500).json({
+      status: "error",
+      message: "Failed to fetch segments",
+    });
   }
 }
 
 /**
  * GET /api/segments/:name/customers
- * Get all customers in a specific segment
  */
-export async function handleGetSegmentCustomers(req, res, next) {
+export async function handleGetSegmentCustomers(req, res) {
   try {
+    // ✅ ambil param 'name' dari route /segments/:name/customers
     const { name } = req.params;
 
     if (!name) {
       return res.status(400).json({
-        status: 'error',
-        message: 'Segment name is required',
+        status: "error",
+        message: "Segment name is required",
       });
     }
 
-    const customers = await getSegmentCustomers(name);
+    const segmentName = decodeURIComponent(name);
+
+    // kirim NAMA segmen ke service
+    const customers = await getSegmentCustomers(segmentName);
 
     return res.json({
-      status: 'success',
-      segment: name,
+      status: "success",
       data: customers,
-      count: customers.length,
-      timestamp: new Date().toISOString(),
     });
   } catch (err) {
-    console.error(`❌ Error in handleGetSegmentCustomers (${req.params.name}):`, err.message);
-    next(err);
+    console.error("Error handleGetSegmentCustomers:", err);
+    return res.status(500).json({
+      status: "error",
+      message: "Failed to fetch segment customers",
+    });
   }
 }
+
+export default {
+  handleGetSegments,
+  handleGetSegmentCustomers,
+};
