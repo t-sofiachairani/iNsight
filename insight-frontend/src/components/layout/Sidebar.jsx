@@ -7,10 +7,10 @@ import {
   Bot,
 } from "lucide-react";
 
-export const Sidebar = ({ isOpen }) => {
+export const Sidebar = ({ isOpen, activePage, setActivePage }) => {
   const menuItems = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { id: "segmentation", label: "Segmentation", icon: PieChart, active: true },
+    { id: "segmentation", label: "Segmentation", icon: PieChart },
     { id: "churn", label: "Churn Warning", icon: AlertTriangle, alert: true },
     { id: "email", label: "Email CMS", icon: Mail },
   ];
@@ -37,11 +37,12 @@ export const Sidebar = ({ isOpen }) => {
       <nav className="mt-6 px-3 space-y-1">
         {menuItems.map((item) => {
           const Icon = item.icon;
-          const active = item.active;
+          const active = activePage === item.id;
 
           return (
             <button
               key={item.id}
+              onClick={() => setActivePage(item.id)}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
                 active
                   ? "bg-blue-600 text-white shadow-md shadow-blue-900/30"

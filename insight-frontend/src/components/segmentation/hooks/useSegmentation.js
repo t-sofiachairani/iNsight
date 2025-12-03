@@ -5,6 +5,7 @@ import axios from "../../../libs/axios";
 export const useSegmentation = () => {
   const [segments, setSegments] = useState([]);
   const [customers, setCustomers] = useState([]);
+  // ⬇️ ini menyimpan NAMA segmen (misal: "Rising Stars")
   const [selectedSegment, setSelectedSegment] = useState(null);
 
   const [loadingSegments, setLoadingSegments] = useState(false);
@@ -12,6 +13,7 @@ export const useSegmentation = () => {
 
   const [error, setError] = useState(null);
 
+  // --- GET SEMUA SEGMENT CARD ---
   const fetchSegments = async () => {
     try {
       setLoadingSegments(true);
@@ -26,15 +28,17 @@ export const useSegmentation = () => {
     }
   };
 
-  const fetchCustomers = async (segmentId) => {
+  // --- GET CUSTOMER PER SEGMENT ---
+  const fetchCustomers = async (segmentName) => {
     try {
       setLoadingCustomers(true);
-      const encoded = encodeURIComponent(segmentId);
-      const res = await axios.get(
-        `/api/segments/${encoded}/customers?page=1&pageSize=50`
-      );
-      setCustomers(res.data?.data || []);
       setError(null);
+
+      const encoded = encodeURIComponent(segmentName);
+
+      const res = await axios.get(`/api/segments/${encoded}/customers`);
+
+      setCustomers(res.data?.data || []);
     } catch (err) {
       console.error("fetchCustomers error:", err);
       setError("Failed to load customers");
@@ -48,20 +52,21 @@ export const useSegmentation = () => {
     fetchSegments();
   }, []);
 
-  const selectSegment = async (segmentId) => {
-    setSelectedSegment(segmentId);
+  // dipanggil ketika user klik salah satu card segment
+  const selectSegment = async (segmentName) => {
+    setSelectedSegment(segmentName); // simpan NAMA segmen
     setError(null);
     setCustomers([]);
 
-    if (segmentId) {
-      await fetchCustomers(segmentId);
+    if (segmentName) {
+      await fetchCustomers(segmentName); // kirim NAMA ke backend
     }
   };
 
   return {
     segments,
     customers,
-    selectedSegment,
+    selectedSegment,   // isinya string nama segmen
     selectSegment,
     loadingSegments,
     loadingCustomers,

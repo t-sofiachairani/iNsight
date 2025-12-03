@@ -1,25 +1,12 @@
-// src/components/segmentation/SegmentList.jsx
 import React from "react";
 import { ChevronRight } from "lucide-react";
 
-// mapping warna sesuai colors_dict yang kamu kasih
+// mapping warna sesuai colors_dict
 const SEGMENT_COLORS = {
   "Premium Loyalist": "#4F46E5",
   "Rising Stars": "#0EA5E9",
   "Sleeping Regulars": "#F4A261",
   "Price-Sensitive One-Timers": "#EF476F",
-};
-
-// optional: fallback deskripsi kalau dari backend kosong
-const SEGMENT_TAGLINES = {
-  "Premium Loyalist":
-    "High Recency, High Frequency, High Monetary. Pelanggan terbaik Anda.",
-  "Rising Stars":
-    "High Recency, Moderate Frequency. Pelanggan baru dengan potensi tinggi.",
-  "Sleeping Regulars":
-    "Low Recency, High Frequency. Pelanggan setia yang mulai tidak aktif.",
-  "Price-Sensitive One-Timers":
-    "Low Frequency, Low Monetary. Hanya membeli saat diskon besar.",
 };
 
 export const SegmentList = ({
@@ -29,7 +16,6 @@ export const SegmentList = ({
 }) => {
   return (
     <div className="bg-white rounded-3xl border border-slate-100 p-6">
-      {/* Header persis screenshot */}
       <h2 className="text-sm font-semibold text-slate-900 mb-4">
         Analyze Segments
       </h2>
@@ -46,7 +32,7 @@ export const SegmentList = ({
             <button
               key={segment.id}
               type="button"
-              onClick={() => onSelect(segment.id)}
+              onClick={() => onSelect(segment.name)}
               className={`w-full flex items-center justify-between rounded-2xl px-5 py-4 transition-all text-left
                 ${
                   isActive

@@ -2,18 +2,33 @@
 
 /**
  * Customer Model
- * Represents customer RFM data
+ * Represents customer RFM + profile data
  */
 export class Customer {
   constructor(data) {
+    // ID & segment
     this.customerId = data.customer_id || data.customerId;
     this.segmentName = data.segment_name || data.segmentName;
-    this.recency = data.recency ? Number(data.recency) : 0;
-    this.frequency = data.frequency ? Number(data.frequency) : 0;
-    this.monetary = data.monetary ? Number(data.monetary) : 0;
+
+    // RFM
+    this.recency = data.recency != null ? Number(data.recency) : 0;
+    this.frequency = data.frequency != null ? Number(data.frequency) : 0;
+    this.monetary = data.monetary != null ? Number(data.monetary) : 0;
     this.rfmScore = data.rfm_score || data.rfmScore;
-    this.lastPurchaseDate = data.last_purchase_date || data.lastPurchaseDate;
-    this.createdAt = data.created_at || data.createdAt;
+
+    // dates
+    this.lastPurchaseDate =
+      data.last_purchase_date || data.lastPurchaseDate || null;
+    this.createdAt = data.created_at || data.createdAt || null;
+
+    // profile (baru, dari tabel customers)
+    this.name = data.name || data.customer_name || null;
+    this.email = data.email || null;
+    this.city = data.city || null;
+    this.age =
+      data.age != null && data.age !== ""
+        ? Number(data.age)
+        : null;
   }
 
   /**
@@ -28,6 +43,11 @@ export class Customer {
       monetary: this.monetary,
       rfmScore: this.rfmScore,
       lastPurchaseDate: this.lastPurchaseDate,
+      // profile
+      name: this.name,
+      email: this.email,
+      city: this.city,
+      age: this.age,
     };
   }
 
