@@ -4,7 +4,7 @@
  * Global error handler middleware - Supabase focused
  */
 export function errorHandler(err, req, res, next) {
-  console.error("❌ Error:", err.message);
+  console.error("Error:", err.message);
 
   // Supabase specific errors
   if (err.message?.includes('Supabase error')) {

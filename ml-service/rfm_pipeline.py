@@ -12,10 +12,10 @@ from sklearn.metrics import silhouette_score
 
 try:
     from dotenv import load_dotenv
+
     load_dotenv()
 except ImportError:
     pass
-
 
 # ============================================================
 # 1. CONNECT TO SUPABASE (POOLER)
@@ -205,11 +205,11 @@ def save_results_to_db(rfm: pd.DataFrame):
 
     with engine.begin() as conn:
         # 1) Bersihkan isi rfm_features dulu
-        print("🧹 DELETE FROM rfm_features...")
+        print("DELETE FROM rfm_features...")
         conn.execute(text("DELETE FROM rfm_features;"))
 
         # 2) BULK INSERT ke rfm_features (pakai chunk biar aman dari timeout)
-        print("💾 Insert ke rfm_features (bulk chunk)...")
+        print("Insert ke rfm_features (bulk chunk)...")
         insert_rfm_sql = text(
             """
             INSERT INTO rfm_features
@@ -239,10 +239,10 @@ def save_results_to_db(rfm: pd.DataFrame):
             conn.execute(insert_rfm_sql, batch)
             print(f"   → batch {i // chunk_size + 1}/{num_batches} inserted")
 
-        print(f"✅ rfm_features inserted: {total} rows")
+        print(f"rfm_features inserted: {total} rows")
 
         # 3) Upsert 4 segmen ke tabel segments
-        print("💾 Upsert ke segments...")
+        print("Upsert ke segments...")
         segments = [
             ("premium-loyalist", "Premium Loyalist"),
             ("rising-stars", "Rising Stars"),
@@ -269,9 +269,9 @@ def save_results_to_db(rfm: pd.DataFrame):
             for seg_id, seg_name in segments
         ]
         conn.execute(insert_segment_sql, seg_records)
-        print("✅ segments upserted")
+        print("segments upserted")
 
-    print("✅ RFM features & segments berhasil disimpan ke database.")
+    print("RFM features & segments berhasil disimpan ke database.")
 
 
 # ============================================================
@@ -295,7 +295,7 @@ def main():
     print("Saving results...")
     save_results_to_db(rfm)
 
-    print("🎉 Pipeline selesai tanpa error!")
+    print("Pipeline selesai tanpa error!")
 
 
 if __name__ == "__main__":

@@ -55,7 +55,7 @@ export const SegmentList = ({
                   >
                     {segment.name}
                   </p>
-                  {description && (
+                  {/* {description && (
                     <p
                       className={`text-xs mt-0.5 ${
                         isActive ? "text-slate-200" : "text-slate-500"
@@ -63,7 +63,7 @@ export const SegmentList = ({
                     >
                       {description}
                     </p>
-                  )}
+                  )} */}
                 </div>
               </div>
 

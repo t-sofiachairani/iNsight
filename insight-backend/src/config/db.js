@@ -75,7 +75,7 @@ export async function supabaseRequest(table, options = {}) {
     const data = JSON.parse(text);
     return data;
   } catch (error) {
-    console.error(`❌ Supabase request failed (${table}):`, error.message);
+    console.error(`Supabase request failed (${table}):`, error.message);
     throw error;
   }
 }

@@ -8,6 +8,7 @@ import {
   ShoppingBag,
   Wallet,
 } from "lucide-react";
+import axios from "../../libs/axios"; // ⬅️ penting: pakai axios instance-mu
 
 const formatCurrency = (value) => {
   if (value == null) return "-";
@@ -46,9 +47,19 @@ export const SegmentDetail = ({ segment, customers, loading, onBack }) => {
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
+  // 🔮 STATE UNTUK AI
+  const [aiPersona, setAiPersona] = useState(null);
+  const [aiStrategy, setAiStrategy] = useState(null);
+  const [loadingPersona, setLoadingPersona] = useState(false);
+  const [loadingStrategy, setLoadingStrategy] = useState(false);
+  const [aiError, setAiError] = useState(null);
+
   useEffect(() => {
-    // kalau pindah segmen, reset ke page 1
+    // kalau pindah segmen, reset ke page 1 + reset hasil AI
     setPage(1);
+    setAiPersona(null);
+    setAiStrategy(null);
+    setAiError(null);
   }, [segment?.id]);
 
   const totalRows = customers?.length || 0;
@@ -66,6 +77,57 @@ export const SegmentDetail = ({ segment, customers, loading, onBack }) => {
   const avgRecency = segment?.avgRecency ?? null;
   const avgFrequency = segment?.avgFrequency ?? null;
   const avgMonetary = segment?.avgMonetary ?? null;
+
+  // Helper: bikin ringkasan segmen yang dikirim ke backend
+  const buildSegmentSummary = () => ({
+    id: segment?.id,
+    name: segment?.name,
+    customerCount: segment?.customerCount,
+    avgRecency,
+    avgFrequency,
+    avgMonetary,
+    // kalau kamu punya field lain di segments (kota dominan, storage, dsb) bisa ditambah di sini
+  });
+
+  // 🔮 Handler tombol AI Persona
+  const handleGeneratePersona = async () => {
+    if (!segment?.name) return;
+    setLoadingPersona(true);
+    setAiError(null);
+    try {
+      const res = await axios.post("/api/ai/segment/persona", {
+        segmentName: segment.name,
+        segmentSummary: buildSegmentSummary(),
+      });
+
+      setAiPersona(res.data?.data || null);
+    } catch (err) {
+      console.error("AI Persona error:", err);
+      setAiError("Failed to generate AI persona. Please try again.");
+    } finally {
+      setLoadingPersona(false);
+    }
+  };
+
+  // 🔮 Handler tombol AI Strategy
+  const handleGenerateStrategy = async () => {
+    if (!segment?.name) return;
+    setLoadingStrategy(true);
+    setAiError(null);
+    try {
+      const res = await axios.post("/api/ai/segment/strategy", {
+        segmentName: segment.name,
+        segmentSummary: buildSegmentSummary(),
+      });
+
+      setAiStrategy(res.data?.data || null);
+    } catch (err) {
+      console.error("AI Strategy error:", err);
+      setAiError("Failed to generate AI strategy. Please try again.");
+    } finally {
+      setLoadingStrategy(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -147,8 +209,13 @@ export const SegmentDetail = ({ segment, customers, loading, onBack }) => {
         </div>
       </section>
 
-
       {/* AI CARDS */}
+      {aiError && (
+        <p className="text-[11px] text-red-500">
+          {aiError}
+        </p>
+      )}
+
       <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)] gap-6">
         {/* AI Persona */}
         <div className="bg-white rounded-3xl border border-slate-100 p-6 flex flex-col gap-3">
@@ -156,14 +223,69 @@ export const SegmentDetail = ({ segment, customers, loading, onBack }) => {
             ✨ AI Persona
           </p>
           <h3 className="text-sm font-semibold text-slate-900">
-            Generate AI Customer Persona
+            {aiPersona?.personaName || "Generate AI Customer Persona"}
           </h3>
-          <p className="text-xs text-slate-500 leading-relaxed">
-            Generate a storytelling profile for this segment: motivations,
-            behavior, and buying triggers you can use for campaigns.
-          </p>
-          <button className="mt-2 inline-flex items-center justify-center px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition">
-            ⚡ Generate with AI
+
+          {loadingPersona ? (
+            <p className="text-xs text-slate-500">Generating persona...</p>
+          ) : aiPersona ? (
+            <>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                {aiPersona.description}
+              </p>
+
+              {aiPersona.behaviorTraits?.length > 0 && (
+                <div className="mt-2">
+                  <p className="text-[11px] font-semibold text-slate-700">
+                    Behavior Traits
+                  </p>
+                  <ul className="text-xs text-slate-600 list-disc pl-4 mt-1">
+                    {aiPersona.behaviorTraits.map((t, idx) => (
+                      <li key={idx}>{t}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {aiPersona.goals?.length > 0 && (
+                <div className="mt-2">
+                  <p className="text-[11px] font-semibold text-slate-700">
+                    Goals
+                  </p>
+                  <ul className="text-xs text-slate-600 list-disc pl-4 mt-1">
+                    {aiPersona.goals.map((g, idx) => (
+                      <li key={idx}>{g}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {aiPersona.painPoints?.length > 0 && (
+                <div className="mt-2">
+                  <p className="text-[11px] font-semibold text-slate-700">
+                    Pain Points
+                  </p>
+                  <ul className="text-xs text-slate-600 list-disc pl-4 mt-1">
+                    {aiPersona.painPoints.map((p, idx) => (
+                      <li key={idx}>{p}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Generate a storytelling profile for this segment: motivations,
+              behavior, and buying triggers you can use for campaigns.
+            </p>
+          )}
+
+          <button
+            onClick={handleGeneratePersona}
+            disabled={loadingPersona}
+            className="mt-2 inline-flex items-center justify-center px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed transition"
+          >
+            {loadingPersona ? "Generating..." : "⚡ Generate with AI"}
           </button>
         </div>
 
@@ -173,14 +295,71 @@ export const SegmentDetail = ({ segment, customers, loading, onBack }) => {
             ✨ AI Strategy
           </p>
           <h3 className="text-sm font-semibold text-slate-900">
-            Generate AI Business Strategy
+            {aiStrategy?.title || "Generate AI Business Strategy"}
           </h3>
-          <p className="text-xs text-slate-500 leading-relaxed">
-            Generate practical campaign ideas, retention levers, and upsell
-            strategy tailored to this segment&apos;s spending and engagement.
-          </p>
-          <button className="mt-2 inline-flex items-center justify-center px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition">
-            ⚡ Generate with AI
+
+          {loadingStrategy ? (
+            <p className="text-xs text-slate-500">Generating strategy...</p>
+          ) : aiStrategy ? (
+            <>
+              {aiStrategy.positioning && (
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {aiStrategy.positioning}
+                </p>
+              )}
+
+              {aiStrategy.keyMessages?.length > 0 && (
+                <div className="mt-2">
+                  <p className="text-[11px] font-semibold text-slate-700">
+                    Key Messages
+                  </p>
+                  <ul className="text-xs text-slate-600 list-disc pl-4 mt-1">
+                    {aiStrategy.keyMessages.map((m, idx) => (
+                      <li key={idx}>{m}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {aiStrategy.shortTermPlays?.length > 0 && (
+                <div className="mt-2">
+                  <p className="text-[11px] font-semibold text-slate-700">
+                    Short-term Plays
+                  </p>
+                  <ul className="text-xs text-slate-600 list-disc pl-4 mt-1">
+                    {aiStrategy.shortTermPlays.map((s, idx) => (
+                      <li key={idx}>{s}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {aiStrategy.longTermPlays?.length > 0 && (
+                <div className="mt-2">
+                  <p className="text-[11px] font-semibold text-slate-700">
+                    Long-term Plays
+                  </p>
+                  <ul className="text-xs text-slate-600 list-disc pl-4 mt-1">
+                    {aiStrategy.longTermPlays.map((s, idx) => (
+                      <li key={idx}>{s}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Generate practical campaign ideas, retention levers, and upsell
+              strategy tailored to this segment&apos;s spending and engagement.
+            </p>
+          )}
+
+          <button
+            onClick={handleGenerateStrategy}
+            disabled={loadingStrategy}
+            className="mt-2 inline-flex items-center justify-center px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed transition"
+          >
+            {loadingStrategy ? "Generating..." : "⚡ Generate with AI"}
           </button>
         </div>
       </section>
