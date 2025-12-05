@@ -24,7 +24,7 @@ export const Sidebar = ({ isOpen, activePage, setActivePage }) => {
         ${isOpen ? "translate-x-0" : "-translate-x-64"}
       `}
     >
-      {/* Logo only */}
+      {/* Logo */}
       <div className="h-16 flex items-center justify-center border-b border-slate-800">
         <img
           src="../../public/logo-insight.png"
