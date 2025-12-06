@@ -10,7 +10,7 @@ import * as earlyWarningController from '../controllers/earlyWarningController.j
 
 const router = Router();
 
-// Endpoint utama: GET /api/early-warning
+// Endpoint: GET /api/early-warning?page=1&limit=20&threshold=50
 router.get('/', earlyWarningController.handleGetHighRiskCustomers);
 
 export default router;
