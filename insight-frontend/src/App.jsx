@@ -37,7 +37,6 @@ const App = () => {
             
             {activePage === "segmentation" && <SegmentationPage />}
             
-            {/* Render Halaman Early Warning */}
             {activePage === "churn" && <EarlyWarningPage />}
             
             {activePage === "email" && <EmailCMSPage />}
