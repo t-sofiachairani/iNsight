@@ -3,11 +3,16 @@ import axios from '../libs/axios';
 const BASE_URL = '/api/early-warning';
 
 export const earlyWarningApi = {
-  getHighRiskCustomers: async (filters = {}) => {
-    const params = new URLSearchParams(filters).toString();
-    const url = params ? `${BASE_URL}?${params}` : BASE_URL;
+  /**
+   * Get High Risk Customers with Pagination
+   * params: { page, limit, threshold, segment }
+   */
+  getHighRiskCustomers: async (params = {}) => {
+    const queryParams = new URLSearchParams(params).toString();
+    const url = queryParams ? `${BASE_URL}?${queryParams}` : BASE_URL;
+    
     const response = await axios.get(url);
-    return response.data;
+    return response.data; 
   },
 
   sendIntervention: async (payload) => {
