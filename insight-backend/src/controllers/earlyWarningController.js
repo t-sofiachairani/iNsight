@@ -1,34 +1,34 @@
 // src/controllers/earlyWarningController.js
 
-/**
- * Early Warning Controller
- * HTTP handlers for churn prediction operations
- */
-
 import * as earlyWarningService from '../services/earlyWarningService.js';
 
 /**
  * GET /api/early-warning
- * Get high risk customers list
+ * Query Params: page, limit, threshold, segment
  */
 export async function handleGetHighRiskCustomers(req, res, next) {
   try {
-    const { segment } = req.query;
-    const filters = {};
+    const { page, limit, threshold, segment } = req.query;
 
-    if (segment) filters.segment_name = segment;
-
-    // Panggil service untuk hitung risiko
-    const riskData = await earlyWarningService.getHighRiskCustomers(filters);
+    const result = await earlyWarningService.getHighRiskCustomers({
+      page, 
+      limit, 
+      threshold, 
+      segment_name: segment
+    });
 
     res.json({
       status: 'success',
-      data: riskData,
-      count: riskData.length,
+      data: result.data,
+      meta: {
+        page: result.page,
+        limit: result.limit,
+        total_data: result.total,
+        total_pages: result.total_pages
+      },
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
-    // Pass error ke middleware errorHandler di app.js
     next(error);
   }
 }
