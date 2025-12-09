@@ -4,11 +4,18 @@ import { Sidebar } from "./components/layout/Sidebar";
 import { SegmentationPage } from "./components/segmentation/SegmentationPage";
 import EmailCMSPage from "./components/email/EmailCMSPage";
 import EarlyWarningPage from "./components/early-warning/EarlyWarningPage";
+import DashboardOverview from "./components/dashboard/DashboardOverview";
 
 const App = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [activePage, setActivePage] = useState("segmentation"); 
+  const [activePage, setActivePage] = useState("dashboard"); 
+  const [emailContext, setEmailContext] = useState(null);
   // Opsi activePage: 'dashboard', 'segmentation', 'churn', 'email'
+
+  const handleNavigateToEmail = (context) => {
+    setEmailContext(context);
+    setActivePage('email');
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 flex font-sans">
@@ -29,11 +36,7 @@ const App = () => {
           }`}
         >
           <div className="p-6 md:p-8 max-w-7xl mx-auto w-full">
-            {activePage === "dashboard" && (
-              <div className="text-center py-20 text-slate-400">
-                Dashboard Overview (Coming Soon)
-              </div>
-            )}
+            {activePage === "dashboard" && <DashboardOverview />}
             
             {activePage === "segmentation" && <SegmentationPage />}
             

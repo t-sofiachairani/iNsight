@@ -5,6 +5,35 @@ import { getSegmentAISummary } from "../services/segmentationService.js";
 const router = express.Router();
 
 /**
+ * Helper: Retry API call with exponential backoff
+ */
+async function retryWithBackoff(fn, maxRetries = 3) {
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      // Don't retry on 403 (API key error)
+      if (err.status === 403) {
+        throw err;
+      }
+      
+      // Retry on 503 (service overload) or timeout
+      if (err.status === 503 || err.message?.includes('timeout')) {
+        if (i === maxRetries - 1) throw err; // Last retry, throw error
+        
+        const delay = Math.pow(2, i) * 1000; // 1s, 2s, 4s
+        console.log(`⏳ Retry ${i + 1}/${maxRetries} after ${delay}ms...`);
+        await new Promise(resolve => setTimeout(resolve, delay));
+        continue;
+      }
+      
+      // Other errors, throw immediately
+      throw err;
+    }
+  }
+}
+
+/**
  * POST /api/ai/improve-email
  * Improve email content with AI
  */
@@ -54,7 +83,7 @@ IMPORTANT: Return ONLY a valid JSON object (no markdown, no code blocks, no extr
     console.log("📤 Sending request to Gemini AI...");
     
     try {
-      const result = await geminiModel.generateContent(prompt);
+      const result = await retryWithBackoff(() => geminiModel.generateContent(prompt));
       const response = result.response;
       const text = response.text().trim();
       
@@ -238,7 +267,16 @@ router.post("/segment/persona", async (req, res) => {
     }
 
     const prompt = buildPersonaPrompt(summary);
-    const result = await geminiModel.generateContent(prompt);
+    
+    // Add timeout wrapper with retry
+    const result = await retryWithBackoff(() => 
+      Promise.race([
+        geminiModel.generateContent(prompt),
+        new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('AI request timeout after 30s')), 30000)
+        )
+      ])
+    );
     let text = result.response.text().trim();
 
     // Bersihkan markdown
@@ -262,6 +300,25 @@ router.post("/segment/persona", async (req, res) => {
     });
   } catch (err) {
     console.error("AI Persona Error:", err);
+    
+    // Check if it's an API key error
+    if (err.status === 403 || err.message?.includes('API key')) {
+      return res.status(503).json({
+        status: "error",
+        message: "AI service unavailable. Please check API key configuration.",
+        code: "API_KEY_ERROR"
+      });
+    }
+    
+    // Check if it's a timeout
+    if (err.message?.includes('timeout')) {
+      return res.status(504).json({
+        status: "error",
+        message: "AI request timeout. Please try again.",
+        code: "TIMEOUT"
+      });
+    }
+    
     return res.status(500).json({
       status: "error",
       message: err.message || "AI persona generation failed",
@@ -295,7 +352,7 @@ router.post("/segment/strategy", async (req, res) => {
     }
 
     const prompt = buildStrategyPrompt(summary);
-    const result = await geminiModel.generateContent(prompt);
+    const result = await retryWithBackoff(() => geminiModel.generateContent(prompt));
     let text = result.response.text().trim();
 
     text = text.replace(/```json/gi, "").replace(/```/g, "").trim();

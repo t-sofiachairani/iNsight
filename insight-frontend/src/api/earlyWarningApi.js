@@ -1,6 +1,6 @@
 import axios from '../libs/axios';
 
-const BASE_URL = '/api/early-warning';
+const BASE_URL = '/early-warning';
 
 export const earlyWarningApi = {
   /**

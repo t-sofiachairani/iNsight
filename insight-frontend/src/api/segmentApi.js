@@ -1,13 +1,11 @@
-const BASE_URL = "http://localhost:4000/api";
+import axios from '../libs/axios';
 
 export async function fetchSegments() {
-  const res = await fetch(`${BASE_URL}/segments`);
-  if (!res.ok) throw new Error("Failed to fetch segments");
-  return res.json();
+  const response = await axios.get('/segments');
+  return response.data;
 }
 
 export async function fetchSegmentCustomers(segmentId) {
-  const res = await fetch(`${BASE_URL}/segments/${segmentId}/customers`);
-  if (!res.ok) throw new Error("Failed to fetch segment customers");
-  return res.json();
+  const response = await axios.get(`/segments/${segmentId}/customers`);
+  return response.data;
 }
