@@ -13,5 +13,5 @@ const genAI = new GoogleGenerativeAI(apiKey);
 
 // pakai model yang kemarin sudah pasti jalan di Colab
 export const geminiModel = genAI.getGenerativeModel({
-  model: "gemini-2.0-flash",
+  model: "gemini-2.5-flash",
 });

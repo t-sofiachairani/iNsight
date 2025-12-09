@@ -41,34 +41,42 @@ Dibangun sebagai capstone project Asah 2025, iNsight didesain dengan arsitektur 
 
 ```
 iNsight/
-├── insight-backend/          # Node.js Express API
-│   ├── src/
-│   │   ├── config/          # Database & config
-│   │   ├── models/          # Data models (Segment, Customer)
-│   │   ├── services/        # Business logic
-│   │   ├── controllers/     # HTTP handlers
-│   │   ├── routes/          # API routes
-│   │   ├── middleware/      # Error handling
-│   │   ├── app.js           # Express app
-│   │   └── server.js        # Server entry
-│   ├── .env                 # Environment variables
-│   ├── package.json
-│   └── nodemon.json
+├── docs/                    # 📚 Documentation
+├── scripts/                 # 🔧 Utility scripts
+├── tests/                   # 🧪 Test files
 │
-├── insight-frontend/        # React + Vite
+├── insight-backend/         # 🖥️ Node.js Express API
 │   ├── src/
-│   │   ├── components/     # React components
-│   │   ├── api/            # API client
-│   │   └── main.jsx        # Entry point
+│   │   ├── config/         # Database & config
+│   │   ├── models/         # Data models
+│   │   ├── services/       # Business logic
+│   │   ├── controllers/    # HTTP handlers
+│   │   ├── routes/         # API routes
+│   │   ├── middleware/     # Express middleware
+│   │   ├── libs/           # External integrations (Gemini AI)
+│   │   ├── app.js          # Express app
+│   │   └── server.js       # Server entry
+│   ├── .env                # Environment variables
+│   └── package.json
+│
+├── insight-frontend/       # 🎨 React + Vite
+│   ├── src/
+│   │   ├── components/    # React components (by feature)
+│   │   ├── api/           # API client functions
+│   │   ├── constants/     # App constants & config
+│   │   ├── utils/         # Helper functions
+│   │   ├── libs/          # External libraries
+│   │   └── main.jsx       # Entry point
 │   ├── package.json
 │   ├── vite.config.js
 │   └── tailwind.config.js
 │
-├── ml-service/             # Python ML Pipeline
-│   ├── rfm_pipeline.py     # RFM calculation
-│   └── requirements.txt    # Python dependencies
+├── ml-service/            # 🤖 Python ML Pipeline
+│   ├── rfm_pipeline.py    # RFM segmentation with K-Means
+│   └── requirements.txt   # Python dependencies
 │
-└── README.md               # This file
+├── ARCHITECTURE.md        # 🏗️ Detailed architecture docs
+└── README.md              # This file
 ```
 
 ---

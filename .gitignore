@@ -1,31 +1,201 @@
-# Node
+# ==========================================
+# Node.js
+# ==========================================
 node_modules/
 npm-debug.log*
+yarn-debug.log*
 yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Dependencies
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Build outputs
 dist/
 build/
+out/
+.next/
 
+# ==========================================
 # Vite / React
+# ==========================================
 .vite/
+.vite-temp/
+
+# ==========================================
+# Environment Variables
+# ==========================================
+.env
 .env.local
+.env.development
 .env.development.local
+.env.test
+.env.test.local
+.env.production
 .env.production.local
 
+# ==========================================
 # Python
+# ==========================================
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
-.env
-.venv
+*.py[cod]
+*$py.class
+*.so
+.Python
 venv/
+.venv/
+ENV/
+env/
 .env/
+*.egg-info/
+.eggs/
+*.egg
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
 
-# Jupyter
+# Jupyter Notebook
 .ipynb_checkpoints/
+*.ipynb
 
-# OS / Editor
-.DS_Store
-Thumbs.db
+# ==========================================
+# IDEs and Editors
+# ==========================================
+# VS Code
 .vscode/
+*.code-workspace
+
+# JetBrains (WebStorm, PyCharm, etc.)
 .idea/
+*.iml
+*.iws
+*.ipr
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*~
+.netrwhist
+
+# Emacs
+*~
+\#*\#
+.\#*
+
+# ==========================================
+# Operating System
+# ==========================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+.Trash-*
+
+# ==========================================
+# Logs
+# ==========================================
+*.log
+logs/
+*.log.*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# ==========================================
+# Test Coverage
+# ==========================================
+coverage/
+*.lcov
+.nyc_output/
+
+# ==========================================
+# Temporary Files
+# ==========================================
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.backup
+*.cache
+
+# ==========================================
+# Database
+# ==========================================
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+
+# ==========================================
+# API Keys & Secrets
+# ==========================================
+secrets/
+*.key
+*.pem
+*.cert
+.secrets
+
+# ==========================================
+# Project Specific
+# ==========================================
+# Backend build artifacts
+insight-backend/dist/
+insight-backend/build/
+
+# Frontend build artifacts
+insight-frontend/dist/
+insight-frontend/build/
+
+# ML service outputs
+ml-service/output/
+ml-service/models/
+ml-service/data/cache/
+
+# Scripts output
+scripts/output/
+scripts/logs/
+
+# Test artifacts
+tests/output/
+tests/screenshots/
+
+# Documentation builds
+docs/build/
+docs/_build/
+
+# ==========================================
+# Optional: Uncomment if needed
+# ==========================================
+# package-lock.json  # Uncomment to ignore package-lock
+# yarn.lock          # Uncomment to ignore yarn.lock
+# .env.example       # Uncomment to ignore .env.example
+

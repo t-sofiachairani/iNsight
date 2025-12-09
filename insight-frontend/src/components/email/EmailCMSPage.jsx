@@ -1,87 +1,409 @@
-// src/components/email/EmailCMSPage.jsx
-/**
- * Email CMS Main Page
- * Container for email template and campaign management
- */
+import { useState, useEffect } from 'react'
+import { Plus, Settings, Eye, Send, Save, Sparkles, Loader2, Trash2, X, CheckCircle, AlertCircle } from 'lucide-react'
+import { emailTemplateApi, emailAiApi } from '../../api/emailApi'
 
-import { useState } from 'react';
-import TemplateList from './TemplateList';
-import TemplateEditor from './TemplateEditor';
-import CampaignList from './CampaignList';
-import { Mail, FileText, Send } from 'lucide-react';
+const EmailAutomation = () => {
+  const [templates, setTemplates] = useState([])
+  const [selectedTemplate, setSelectedTemplate] = useState(null)
+  const [targetSegment, setTargetSegment] = useState('Sleeping Regulars')
+  const [emailSubject, setEmailSubject] = useState('We miss you! Come back with special rewards')
+  const [emailContent, setEmailContent] = useState(`Hi {Customer_Name},
 
-function EmailCMSPage() {
-  const [activeTab, setActiveTab] = useState('templates');
-  const [editingTemplate, setEditingTemplate] = useState(null);
-  const [refreshKey, setRefreshKey] = useState(0);
+We noticed it's been a while since your last visit. As one of our valued customers, we'd love to welcome you back.
 
-  const handleTemplateSaved = () => {
-    setEditingTemplate(null);
-    setRefreshKey(prev => prev + 1); // Trigger refresh
-  };
+Here's a special voucher just for you: COMEBACK20 for 20% off your next purchase.
+
+Best regards,
+The Team`)
+
+  // UI States
+  const [loading, setLoading] = useState(false)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [showPreview, setShowPreview] = useState(false)
+  const [previewData, setPreviewData] = useState({ subject: '', content: '' })
+  const [notification, setNotification] = useState(null)
+
+  const segments = [
+    'Premium Loyalist',
+    'Rising Stars',
+    'Sleeping Regulars',
+    'Price-Sensitive One-Timers',
+  ]
+
+  // Load templates on mount
+  useEffect(() => {
+    loadTemplates()
+  }, [])
+
+  const loadTemplates = async () => {
+    try {
+      setLoading(true)
+      const response = await emailTemplateApi.getAll()
+      setTemplates(response.data || [])
+    } catch (error) {
+      console.error('Failed to load templates:', error)
+      showNotification('Failed to load templates', 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const showNotification = (message, type = 'success') => {
+    setNotification({ message, type })
+    setTimeout(() => setNotification(null), 3000)
+  }
+
+  const handleTemplateClick = async (template) => {
+    setSelectedTemplate(template)
+    setTargetSegment(template.segmentId || 'Sleeping Regulars')
+    setEmailSubject(template.subject || '')
+    setEmailContent(template.body || '')
+  }
+
+  const handleCreateNew = () => {
+    setSelectedTemplate(null)
+    setTargetSegment('Sleeping Regulars')
+    setEmailSubject('')
+    setEmailContent('')
+  }
+
+  const handleSave = async () => {
+    try {
+      setSaving(true)
+      
+      const segmentIdMap = {
+        'Premium Loyalist': 'premium-loyalist',
+        'Rising Stars': 'rising-stars',
+        'Sleeping Regulars': 'sleeping-regulars',
+        'Price-Sensitive One-Timers': 'price-sensitive-one-timers',
+      }
+      
+      const templateData = {
+        template_name: selectedTemplate?.templateName || `Template for ${targetSegment}`,
+        subject: emailSubject,
+        body: emailContent,
+        segment_id: segmentIdMap[targetSegment] || 'sleeping-regulars',
+        status: 'active',
+      }
+
+      if (selectedTemplate?.templateId) {
+        // Update existing
+        await emailTemplateApi.update(selectedTemplate.templateId, templateData)
+        showNotification('Template updated successfully!', 'success')
+      } else {
+        // Create new
+        const response = await emailTemplateApi.create(templateData)
+        setSelectedTemplate(response.data)
+        showNotification('Template created successfully!', 'success')
+      }
+
+      await loadTemplates()
+    } catch (error) {
+      console.error('Failed to save template:', error)
+      showNotification('Failed to save template', 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDelete = async (templateId) => {
+    if (!confirm('Are you sure you want to delete this template?')) return
+
+    try {
+      await emailTemplateApi.delete(templateId)
+      showNotification('Template deleted successfully!', 'success')
+      
+      if (selectedTemplate?.templateId === templateId) {
+        handleCreateNew()
+      }
+      
+      await loadTemplates()
+    } catch (error) {
+      console.error('Failed to delete template:', error)
+      showNotification('Failed to delete template', 'error')
+    }
+  }
+
+  const handleImproveWithAI = async () => {
+    try {
+      setAiLoading(true)
+      
+      const response = await emailAiApi.improveContent({
+        subject: emailSubject,
+        content: emailContent,
+        segment: targetSegment,
+      })
+
+      if (response.data) {
+        setEmailSubject(response.data.improvedSubject || emailSubject)
+        setEmailContent(response.data.improvedContent || emailContent)
+        showNotification('Email improved with AI!', 'success')
+      }
+    } catch (error) {
+      console.error('AI improvement failed:', error)
+      
+      // Check for specific error codes
+      if (error.response?.data?.code === 'API_KEY_INVALID') {
+        showNotification('⚠️ AI service unavailable: API key needs to be updated. Please contact administrator.', 'error')
+      } else if (error.response?.status === 503) {
+        showNotification('AI service temporarily unavailable. Please try again later.', 'error')
+      } else {
+        showNotification('AI improvement failed. Please try again.', 'error')
+      }
+    } finally {
+      setAiLoading(false)
+    }
+  }
+
+  const handlePreview = () => {
+    // Replace variables with sample data
+    const sampleData = {
+      Customer_Name: 'John Doe',
+      Last_Purchase: '2 months ago',
+      Favorite_Product: 'iPhone 15 Pro',
+      Discount_Code: 'SAVE20',
+    }
+
+    let previewSubject = emailSubject
+    let previewContent = emailContent
+
+    Object.keys(sampleData).forEach((key) => {
+      const regex = new RegExp(`\\{${key}\\}`, 'g')
+      previewSubject = previewSubject.replace(regex, sampleData[key])
+      previewContent = previewContent.replace(regex, sampleData[key])
+    })
+
+    setPreviewData({ subject: previewSubject, content: previewContent })
+    setShowPreview(true)
+  }
+
+  const getTemplateTitle = () => {
+    if (selectedTemplate?.templateName) return selectedTemplate.templateName
+    return 'New Template'
+  }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-          <Mail className="w-8 h-8 text-blue-600" />
-          Email CMS
-        </h1>
-        <p className="text-gray-600 mt-2">
-          Kelola email templates dan campaigns untuk customer segmentation
-        </p>
+    <div className="space-y-6">
+      {/* Notification Toast */}
+      {notification && (
+        <div className={`fixed top-4 right-4 z-50 flex items-center gap-3 px-6 py-4 rounded-xl shadow-lg transition-all ${
+          notification.type === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'
+        }`}>
+          {notification.type === 'success' ? (
+            <CheckCircle className="w-5 h-5" />
+          ) : (
+            <AlertCircle className="w-5 h-5" />
+          )}
+          <span className="font-medium">{notification.message}</span>
+        </div>
+      )}
+
+      {/* Preview Modal */}
+      {showPreview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50" onClick={() => setShowPreview(false)}>
+          <div className="bg-white rounded-2xl p-8 max-w-2xl w-full mx-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold text-gray-900">Email Preview</h2>
+              <button onClick={() => setShowPreview(false)} className="text-gray-400 hover:text-gray-600">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            <div className="space-y-6">
+              <div>
+                <label className="block text-sm font-semibold text-gray-600 mb-2">Subject</label>
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                  <p className="font-medium text-gray-900">{previewData.subject}</p>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-600 mb-2">Content</label>
+                <div className="p-6 bg-gray-50 rounded-lg border border-gray-200">
+                  <div className="whitespace-pre-wrap text-gray-900">{previewData.content}</div>
+                </div>
+              </div>
+
+              <p className="text-xs text-gray-500 italic">
+                * This preview uses sample data to replace variables
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Page Title */}
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">Email Automation CMS</h1>
+        <p className="text-gray-500 mt-1">Manage and customize your automated communication.</p>
       </div>
 
-      {/* Tabs */}
-      <div className="bg-white rounded-lg shadow-sm mb-6">
-        <div className="flex border-b border-gray-200">
-          <button
-            onClick={() => setActiveTab('templates')}
-            className={`flex items-center gap-2 px-6 py-4 font-medium transition-colors ${
-              activeTab === 'templates'
-                ? 'text-blue-600 border-b-2 border-blue-600'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            <FileText className="w-5 h-5" />
-            Email Templates
-          </button>
-          <button
-            onClick={() => setActiveTab('campaigns')}
-            className={`flex items-center gap-2 px-6 py-4 font-medium transition-colors ${
-              activeTab === 'campaigns'
-                ? 'text-blue-600 border-b-2 border-blue-600'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            <Send className="w-5 h-5" />
-            Campaigns
-          </button>
+      {/* Content Grid */}
+      <div className="grid grid-cols-3 gap-6">
+        {/* Left Side - Templates List */}
+        <div className="bg-white rounded-xl p-6 shadow-sm">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-lg font-semibold text-gray-900">Templates</h2>
+            <button className="text-gray-400 hover:text-gray-600">
+              <Settings className="w-5 h-5" />
+            </button>
+          </div>
+
+          {loading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {templates.map((template) => (
+                <div key={template.templateId} className="relative group">
+                  <button
+                    onClick={() => handleTemplateClick(template)}
+                    className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
+                      selectedTemplate?.templateId === template.templateId
+                        ? 'border-primary-500 bg-blue-50'
+                        : 'border-transparent bg-gray-50 hover:bg-gray-100'
+                    }`}
+                  >
+                    <div className="font-medium text-gray-900 mb-1">{template.templateName}</div>
+                    <div className="text-sm text-gray-500">Segment: {template.segmentId}</div>
+                  </button>
+                  <button
+                    onClick={() => handleDelete(template.templateId)}
+                    className="absolute top-2 right-2 p-2 text-red-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+
+              <button 
+                onClick={handleCreateNew}
+                className="w-full flex items-center justify-center gap-2 p-4 text-primary-600 hover:bg-primary-50 rounded-lg transition-all font-medium"
+              >
+                <Plus className="w-5 h-5" />
+                Create New Template
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Right Side - Email Editor */}
+        <div className="col-span-2 bg-white rounded-xl p-6 shadow-sm">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900">Edit Template</h2>
+              <p className="text-sm text-gray-500">Editing: {getTemplateTitle()}</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <button 
+                onClick={handlePreview}
+                className="flex items-center gap-2 px-4 py-2 text-gray-700 hover:bg-gray-50 rounded-lg transition-all font-medium"
+              >
+                <Eye className="w-4 h-4" />
+                Preview
+              </button>
+              <button 
+                className="flex items-center gap-2 px-4 py-2 text-gray-700 hover:bg-gray-50 rounded-lg transition-all font-medium"
+                disabled
+              >
+                <Send className="w-4 h-4" />
+                Test
+              </button>
+              <button 
+                onClick={handleSave}
+                disabled={saving}
+                className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white hover:bg-primary-700 rounded-lg transition-all font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {saving ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-4 h-4" />
+                    Save
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-5">
+            {/* Target Segment */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2">
+                Target Segment
+              </label>
+              <select
+                value={targetSegment}
+                onChange={(e) => setTargetSegment(e.target.value)}
+                className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900"
+              >
+                {segments.map((segment) => (
+                  <option key={segment} value={segment}>
+                    {segment}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Email Subject */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2">
+                Email Subject
+              </label>
+              <input
+                type="text"
+                value={emailSubject}
+                onChange={(e) => setEmailSubject(e.target.value)}
+                className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900"
+                placeholder="Enter email subject"
+              />
+            </div>
+
+            {/* Email Content */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2">
+                Content (AI Assisted)
+              </label>
+              <div className="relative">
+                <textarea
+                  value={emailContent}
+                  onChange={(e) => setEmailContent(e.target.value)}
+                  rows={12}
+                  className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900 font-mono text-sm resize-none"
+                  placeholder="Enter email content..."
+                />
+                <button 
+                  onClick={handleImproveWithAI}
+                  disabled={aiLoading}
+                  className="absolute bottom-4 right-4 flex items-center gap-2 px-4 py-2 bg-linear-to-r from-purple-600 to-pink-600 text-white rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all font-medium shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {aiLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Improving...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4" />
+                      Improve with AI
+                    </>
+                  )}
+                </button>
+              </div>
+              <p className="text-xs text-gray-500 mt-2">
+                Available variables: {'{Customer_Name}'}, {'{Last_Purchase}'}, {'{Favorite_Product}'}, {'{Discount_Code}'}
+              </p>
+            </div>
+          </div>
         </div>
       </div>
-
-      {/* Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {activeTab === 'templates' && (
-          <>
-            <div className="lg:col-span-2">
-              <TemplateList key={refreshKey} onEdit={setEditingTemplate} />
-            </div>
-            <div>
-              <TemplateEditor template={editingTemplate} onSave={handleTemplateSaved} />
-            </div>
-          </>
-        )}
-
-        {activeTab === 'campaigns' && (
-          <div className="lg:col-span-3">
-            <CampaignList />
-          </div>
-        )}
-      </div>
     </div>
-  );
+  )
 }
 
-export default EmailCMSPage;
+export default EmailAutomation
