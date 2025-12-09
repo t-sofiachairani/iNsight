@@ -5,7 +5,7 @@
 
 import axios from '../libs/axios';
 
-const BASE_URL = 'http://localhost:4000/api/email';
+const BASE_URL = '/email';
 
 // Template APIs
 export const emailTemplateApi = {

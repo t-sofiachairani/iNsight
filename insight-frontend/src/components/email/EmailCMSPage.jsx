@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react'
-import { Plus, Settings, Eye, Send, Save, Sparkles, Loader2, Trash2, X, CheckCircle, AlertCircle } from 'lucide-react'
+import { Plus, Settings, Eye, Send, Save, Sparkles, Loader2, Trash2, X, CheckCircle, AlertCircle, AlertTriangle, Filter } from 'lucide-react'
 import { emailTemplateApi, emailAiApi } from '../../api/emailApi'
 
-const EmailAutomation = () => {
+const EmailAutomation = ({ initialContext, onClearContext }) => {
   const [templates, setTemplates] = useState([])
+  const [filteredTemplates, setFilteredTemplates] = useState([])
   const [selectedTemplate, setSelectedTemplate] = useState(null)
   const [targetSegment, setTargetSegment] = useState('Sleeping Regulars')
+  const [segmentFilter, setSegmentFilter] = useState('All Segments')
   const [emailSubject, setEmailSubject] = useState('We miss you! Come back with special rewards')
   const [emailContent, setEmailContent] = useState(`Hi {Customer_Name},
 
@@ -25,22 +27,60 @@ The Team`)
   const [notification, setNotification] = useState(null)
 
   const segments = [
+    'All Segments',
     'Premium Loyalist',
     'Rising Stars',
     'Sleeping Regulars',
     'Price-Sensitive One-Timers',
   ]
 
+  // Helper function for segment badge colors
+  const getSegmentBadge = (segment) => {
+    const colors = {
+      'Premium Loyalist': 'bg-purple-100 text-purple-700 border-purple-200',
+      'Rising Stars': 'bg-blue-100 text-blue-700 border-blue-200',
+      'Sleeping Regulars': 'bg-orange-100 text-orange-700 border-orange-200',
+      'Price-Sensitive One-Timers': 'bg-red-100 text-red-700 border-red-200',
+    }
+    return colors[segment] || 'bg-gray-100 text-gray-700 border-gray-200'
+  }
+
   // Load templates on mount
   useEffect(() => {
     loadTemplates()
   }, [])
+
+  // Handle initial context from Early Warning
+  useEffect(() => {
+    if (initialContext && initialContext.fromChurnWarning) {
+      setTargetSegment(initialContext.segment)
+      setEmailSubject(`We miss you! Special offer inside`)
+      setEmailContent(`Hi {Customer_Name},
+
+We noticed it's been a while since your last visit. As one of our valued customers, we'd love to welcome you back with a special offer.
+
+Here's an exclusive voucher code just for you: COMEBACK20 for 20% off your next purchase.
+
+We've added exciting new products that we think you'll love!
+
+Best regards,
+The Team`)
+      
+      showNotification(`📧 Email template ready for ${initialContext.atRiskCount} at-risk customers`, 'info')
+      
+      // Clear context after handling
+      if (onClearContext) {
+        setTimeout(() => onClearContext(), 3000)
+      }
+    }
+  }, [initialContext])
 
   const loadTemplates = async () => {
     try {
       setLoading(true)
       const response = await emailTemplateApi.getAll()
       setTemplates(response.data || [])
+      setFilteredTemplates(response.data || [])
     } catch (error) {
       console.error('Failed to load templates:', error)
       showNotification('Failed to load templates', 'error')
@@ -48,6 +88,15 @@ The Team`)
       setLoading(false)
     }
   }
+
+  // Filter templates by segment
+  useEffect(() => {
+    if (segmentFilter === 'All Segments') {
+      setFilteredTemplates(templates)
+    } else {
+      setFilteredTemplates(templates.filter(t => t.segmentId === segmentFilter))
+    }
+  }, [segmentFilter, templates])
 
   const showNotification = (message, type = 'success') => {
     setNotification({ message, type })
@@ -243,11 +292,33 @@ The Team`)
       <div className="grid grid-cols-3 gap-6">
         {/* Left Side - Templates List */}
         <div className="bg-white rounded-xl p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-gray-900">Templates</h2>
             <button className="text-gray-400 hover:text-gray-600">
               <Settings className="w-5 h-5" />
             </button>
+          </div>
+
+          {/* Segment Filter */}
+          <div className="mb-4">
+            <div className="flex items-center gap-2 mb-2">
+              <Filter className="w-4 h-4 text-gray-500" />
+              <label className="text-sm font-medium text-gray-700">Filter by Segment</label>
+            </div>
+            <select
+              value={segmentFilter}
+              onChange={(e) => setSegmentFilter(e.target.value)}
+              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+              {segments.map((seg) => (
+                <option key={seg} value={seg}>{seg}</option>
+              ))}
+            </select>
+            <p className="text-xs text-gray-500 mt-1">
+              {segmentFilter === 'All Segments' 
+                ? `${templates.length} total templates` 
+                : `${filteredTemplates.length} template(s) for ${segmentFilter}`}
+            </p>
           </div>
 
           {loading ? (
@@ -256,22 +327,24 @@ The Team`)
             </div>
           ) : (
             <div className="space-y-3">
-              {templates.map((template) => (
+              {filteredTemplates.map((template) => (
                 <div key={template.templateId} className="relative group">
                   <button
                     onClick={() => handleTemplateClick(template)}
                     className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
                       selectedTemplate?.templateId === template.templateId
-                        ? 'border-primary-500 bg-blue-50'
+                        ? 'border-blue-500 bg-blue-50'
                         : 'border-transparent bg-gray-50 hover:bg-gray-100'
                     }`}
                   >
-                    <div className="font-medium text-gray-900 mb-1">{template.templateName}</div>
-                    <div className="text-sm text-gray-500">Segment: {template.segmentId}</div>
+                    <div className="font-medium text-gray-900 mb-2">{template.templateName}</div>
+                    <span className={`inline-block px-2 py-1 text-xs font-medium rounded-md border ${getSegmentBadge(template.segmentId)}`}>
+                      {template.segmentId}
+                    </span>
                   </button>
                   <button
                     onClick={() => handleDelete(template.templateId)}
-                    className="absolute top-2 right-2 p-2 text-red-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="absolute top-2 right-2 p-2 bg-white rounded-lg shadow-sm text-red-600 hover:text-red-700 hover:bg-red-50 transition-all"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -280,7 +353,7 @@ The Team`)
 
               <button 
                 onClick={handleCreateNew}
-                className="w-full flex items-center justify-center gap-2 p-4 text-primary-600 hover:bg-primary-50 rounded-lg transition-all font-medium"
+                className="w-full flex items-center justify-center gap-2 p-4 text-blue-600 hover:bg-blue-50 rounded-lg transition-all font-medium border-2 border-dashed border-gray-300 hover:border-blue-300"
               >
                 <Plus className="w-5 h-5" />
                 Create New Template
@@ -314,7 +387,7 @@ The Team`)
               <button 
                 onClick={handleSave}
                 disabled={saving}
-                className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white hover:bg-primary-700 rounded-lg transition-all font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg transition-all font-medium disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {saving ? (
                   <>
@@ -340,14 +413,21 @@ The Team`)
               <select
                 value={targetSegment}
                 onChange={(e) => setTargetSegment(e.target.value)}
-                className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900"
+                disabled={!!selectedTemplate}
+                className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900 disabled:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-600"
               >
-                {segments.map((segment) => (
+                {segments.filter(seg => seg !== 'All Segments').map((segment) => (
                   <option key={segment} value={segment}>
                     {segment}
                   </option>
                 ))}
               </select>
+              {selectedTemplate && (
+                <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                  <AlertTriangle className="w-3 h-3" />
+                  Segment is locked for existing templates
+                </p>
+              )}
             </div>
 
             {/* Email Subject */}
@@ -380,7 +460,7 @@ The Team`)
                 <button 
                   onClick={handleImproveWithAI}
                   disabled={aiLoading}
-                  className="absolute bottom-4 right-4 flex items-center gap-2 px-4 py-2 bg-linear-to-r from-purple-600 to-pink-600 text-white rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all font-medium shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="absolute bottom-4 right-4 flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all font-medium shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {aiLoading ? (
                     <>
