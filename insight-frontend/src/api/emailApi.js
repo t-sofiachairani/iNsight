@@ -101,3 +101,14 @@ export default {
   templates: emailTemplateApi,
   campaigns: emailCampaignApi,
 };
+
+// AI API for email improvement
+export const emailAiApi = {
+  /**
+   * Improve email content with AI
+   */
+  improveContent: async (data) => {
+    const response = await axios.post('http://localhost:4000/api/ai/improve-email', data);
+    return response.data;
+  },
+};

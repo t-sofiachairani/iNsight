@@ -5,6 +5,111 @@ import { getSegmentAISummary } from "../services/segmentationService.js";
 const router = express.Router();
 
 /**
+ * POST /api/ai/improve-email
+ * Improve email content with AI
+ */
+router.post("/improve-email", async (req, res) => {
+  try {
+    const { subject, content, body, segment, context } = req.body;
+    
+    // Support both 'content' and 'body' field names
+    const emailContent = content || body;
+
+    if (!emailContent) {
+      return res.status(400).json({
+        status: "error",
+        message: "Email content is required",
+      });
+    }
+
+    console.log("🤖 AI Improve Email Request:");
+    console.log("Subject:", subject);
+    console.log("Segment:", segment);
+    console.log("Content length:", emailContent.length);
+
+    const prompt = `You are an expert email marketing copywriter specializing in customer engagement for an iPhone retail business.
+
+Current Email:
+Subject: ${subject || "No subject"}
+Target Segment: ${segment || "General"}
+Content:
+${emailContent}
+
+${context ? `Additional Context: ${context}` : ""}
+
+Please improve this email to be more engaging, persuasive, and effective. Focus on:
+1. Clear and compelling subject line that increases open rates
+2. Personalized and warm tone matching the target segment
+3. Strong call-to-action that drives conversions
+4. Concise yet impactful messaging
+5. Professional formatting with proper spacing
+
+IMPORTANT: Return ONLY a valid JSON object (no markdown, no code blocks, no extra text):
+{
+  "improvedSubject": "improved subject line here",
+  "improvedContent": "improved email content here with proper line breaks",
+  "suggestions": ["key improvement 1", "key improvement 2", "key improvement 3"]
+}`;
+
+    console.log("📤 Sending request to Gemini AI...");
+    
+    try {
+      const result = await geminiModel.generateContent(prompt);
+      const response = result.response;
+      const text = response.text().trim();
+      
+      console.log("📥 Raw AI response:", text.substring(0, 200) + "...");
+      
+      // Clean up response - remove markdown code blocks if present
+      let cleanText = text
+        .replace(/```json\s*/gi, '')
+        .replace(/```\s*/g, '')
+        .trim();
+      
+      // Parse JSON response
+      const jsonMatch = cleanText.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        console.error("❌ No valid JSON found in response");
+        throw new Error("Invalid AI response format");
+      }
+      
+      const improved = JSON.parse(jsonMatch[0]);
+      
+      console.log("✅ AI improvement successful");
+
+      res.json({
+        status: "success",
+        data: improved,
+      });
+    } catch (aiError) {
+      // Check if it's an API key issue
+      if (aiError.message && (aiError.message.includes("API key") || aiError.message.includes("403") || aiError.message.includes("leaked"))) {
+        console.error("❌ API Key Error:", aiError.message);
+        
+        // Return a helpful error with instructions
+        return res.status(503).json({
+          status: "error",
+          message: "AI service is currently unavailable. The API key needs to be updated.",
+          code: "API_KEY_INVALID",
+          instructions: "Please get a new Google Gemini API key from https://aistudio.google.com/app/apikey and update it in the backend .env file",
+          error: "Google API key was reported as leaked or invalid"
+        });
+      }
+      
+      // Re-throw other errors
+      throw aiError;
+    }
+  } catch (error) {
+    console.error("❌ AI improve email error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to improve email content",
+      error: error.message,
+    });
+  }
+});
+
+/**
  * ============================
  * 🔥 PERSONA PROMPT GENERATOR
  * ============================
