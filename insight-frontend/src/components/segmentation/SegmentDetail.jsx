@@ -93,7 +93,7 @@ export const SegmentDetail = ({ segment, customers, loading, onBack }) => {
     setLoadingPersona(true);
     setAiError(null);
     try {
-      const res = await axios.post("/api/ai/segment/persona", {
+      const res = await axios.post("/ai/segment/persona", {
         segmentId: segmentIdForAI,
       });
       setPersona(res.data?.data || null);
@@ -110,7 +110,7 @@ export const SegmentDetail = ({ segment, customers, loading, onBack }) => {
     setLoadingStrategy(true);
     setAiError(null);
     try {
-      const res = await axios.post("/api/ai/segment/strategy", {
+      const res = await axios.post("/ai/segment/strategy", {
         segmentId: segmentIdForAI,
       });
       setStrategy(res.data?.data || null);
