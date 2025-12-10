@@ -2,19 +2,20 @@ import React, { useState, useEffect, useRef } from 'react';
 import { CheckCircle, Loader2, Send, Mail, ChevronLeft, ChevronRight, Filter, X, Calendar, Clock } from 'lucide-react';
 import { earlyWarningApi } from '../../api/earlyWarningApi';
 
-const RiskTable = ({ 
-  data, 
-  meta, 
-  autoEmailEnabled, 
-  currentThreshold, 
-  onApplyFilter, 
-  onPageChange 
+const RiskTable = ({
+  data,
+  meta,
+  autoEmailEnabled,
+  currentThreshold,
+  onApplyFilter,
+  onPageChange
 }) => {
   const [sendingId, setSendingId] = useState(null);
-  
+  const [sentCustomers, setSentCustomers] = useState(new Set()); // Track sent emails
+
   // State untuk Pop-up Filter
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [localThreshold, setLocalThreshold] = useState(currentThreshold); 
+  const [localThreshold, setLocalThreshold] = useState(currentThreshold);
   const filterRef = useRef(null);
 
   // Sinkronisasi local state
@@ -118,6 +119,8 @@ const RiskTable = ({
         email: customer.email
       });
       alert(`Email sent successfully to ${customer.name}`);
+      // Mark customer as sent
+      setSentCustomers(prev => new Set(prev).add(customer.customer_id));
     } catch (error) {
       alert('Failed to send email.');
     } finally {
@@ -218,7 +221,7 @@ const RiskTable = ({
               <th className="px-6 py-4">Risk Segment</th>
               <th className="px-6 py-4">Risk Probability</th>
               <th className="px-6 py-4">Last Activity</th>
-              <th className="px-6 py-4 text-right">AI Action</th>
+              <th className="px-6 py-4 text-right">Intervention Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -274,10 +277,14 @@ const RiskTable = ({
                   <td className="px-6 py-4 text-right">
                     {autoEmailEnabled ? (
                       <div className="flex items-center justify-end gap-2 text-emerald-600 text-xs font-bold">
-                        <CheckCircle className="w-4 h-4" /> Queued
+                        <CheckCircle className="w-4 h-4" /> Auto Sent
+                      </div>
+                    ) : sentCustomers.has(user.customer_id) ? (
+                      <div className="flex items-center justify-end gap-2 text-emerald-600 text-xs font-bold">
+                        <CheckCircle className="w-4 h-4" /> Sent
                       </div>
                     ) : (
-                      <button 
+                      <button
                         onClick={() => handleSendEmail(user)}
                         disabled={sendingId === user.customer_id}
                         className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-200 text-slate-600 text-xs rounded-lg hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 font-bold transition disabled:opacity-50 shadow-sm ml-auto"
