@@ -8,7 +8,7 @@ export const useSegmentation = () => {
   // ⬇️ ini menyimpan NAMA segmen (misal: "Rising Stars")
   const [selectedSegment, setSelectedSegment] = useState(null);
 
-  const [loadingSegments, setLoadingSegments] = useState(false);
+  const [loadingSegments, setLoadingSegments] = useState(true); // Start with loading
   const [loadingCustomers, setLoadingCustomers] = useState(false);
 
   const [error, setError] = useState(null);
@@ -17,7 +17,7 @@ export const useSegmentation = () => {
   const fetchSegments = async () => {
     try {
       setLoadingSegments(true);
-      const res = await axios.get("/api/segments");
+      const res = await axios.get("/segments");
       setSegments(res.data?.data || []);
       setError(null);
     } catch (err) {
@@ -36,7 +36,7 @@ export const useSegmentation = () => {
 
       const encoded = encodeURIComponent(segmentName);
 
-      const res = await axios.get(`/api/segments/${encoded}/customers`);
+      const res = await axios.get(`/segments/${encoded}/customers`);
 
       setCustomers(res.data?.data || []);
     } catch (err) {
