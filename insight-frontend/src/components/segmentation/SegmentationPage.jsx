@@ -3,7 +3,7 @@ import React from "react";
 import { SegmentList } from "./SegmentList";
 import { SegmentDetail } from "./SegmentDetail";
 import { useSegmentation } from "./hooks/useSegmentation";
-import { Bot } from "lucide-react";
+import { Bot, Loader2, AlertTriangle } from "lucide-react";
 
 export const SegmentationPage = () => {
   const {
@@ -16,18 +16,25 @@ export const SegmentationPage = () => {
     error,
   } = useSegmentation();
 
-  if (loadingSegments) {
+  if (loadingSegments && segments.length === 0) {
     return (
-      <div className="p-4 text-sm text-slate-600">
-        Loading segments...
+      <div className="flex flex-col h-[60vh] items-center justify-center gap-3">
+        <Loader2 className="w-10 h-10 animate-spin text-blue-600" />
+        <span className="text-slate-500 text-sm font-medium">Loading segments...</span>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="p-4 text-red-500 text-sm">
-        Error: {error}
+      <div className="flex flex-col h-[60vh] items-center justify-center gap-4 text-center">
+        <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center">
+          <AlertTriangle className="w-8 h-8 text-red-500" />
+        </div>
+        <div>
+          <h3 className="text-lg font-bold text-slate-800">Failed to Load Data</h3>
+          <p className="text-slate-500 text-sm max-w-md mx-auto mt-1">{error}</p>
+        </div>
       </div>
     );
   }
