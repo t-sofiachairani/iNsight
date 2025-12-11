@@ -103,7 +103,7 @@ export const getPreviousMonthStats = async () => {
     const oneMonthAgoStr = oneMonthAgo.toISOString().split('T')[0];
 
     const transactions = await supabaseRequest('transactions', {
-      select: 'transaction_id,customer_id,transaction_date,total_amount',
+      select: 'transaction_id,customer_id,transaction_date,amount',
       transaction_date: `gte.${oneMonthAgoStr}`,
       limit: 10000
     });
@@ -123,8 +123,8 @@ export const getPreviousMonthStats = async () => {
       ? ((thisMonth.length - lastMonth.length) / lastMonth.length) * 100
       : 0;
 
-    const thisMonthRevenue = thisMonth.reduce((sum, t) => sum + (t.total_amount || 0), 0);
-    const lastMonthRevenue = lastMonth.reduce((sum, t) => sum + (t.total_amount || 0), 0);
+    const thisMonthRevenue = thisMonth.reduce((sum, t) => sum + (parseFloat(t.amount) || 0), 0);
+    const lastMonthRevenue = lastMonth.reduce((sum, t) => sum + (parseFloat(t.amount) || 0), 0);
     
     const revenueGrowth = lastMonthRevenue > 0
       ? ((thisMonthRevenue - lastMonthRevenue) / lastMonthRevenue) * 100
