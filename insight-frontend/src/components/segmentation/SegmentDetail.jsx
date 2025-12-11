@@ -31,7 +31,7 @@ const formatDate = (dateStr) => {
   const d = new Date(dateStr);
   if (Number.isNaN(d.getTime())) return "-";
   return d.toLocaleDateString("id-ID", {
-    day: "2-digit",
+    day: "numeric",
     month: "short",
     year: "numeric",
   });
@@ -39,15 +39,36 @@ const formatDate = (dateStr) => {
 
 const formatRecencyLabel = (days) => {
   if (days == null) return "-";
-  if (days >= 365) {
-    const years = Math.round(days / 365);
-    return `${years} tahun lalu`;
+
+  // Logic:
+  // 1-30 days: "X hari lalu"
+  // 31-365 days: "X bulan Y hari lalu" (skip jika 0)
+  // >365 days: "X tahun Y bulan Z hari lalu" (skip jika 0)
+
+  if (days <= 30) {
+    return `${days} hari lalu`;
   }
-  if (days >= 30) {
-    const months = Math.round(days / 30);
-    return `${months} bulan lalu`;
+
+  if (days < 365) {
+    const months = Math.floor(days / 30);
+    const remainingDays = days % 30;
+    const parts = [];
+    if (months > 0) parts.push(`${months} bulan`);
+    if (remainingDays > 0) parts.push(`${remainingDays} hari`);
+    return `${parts.join(' ')} lalu`;
   }
-  return `${days} hari lalu`;
+
+  // > 365
+  const years = Math.floor(days / 365);
+  const remainingAfterYear = days % 365;
+  const months = Math.floor(remainingAfterYear / 30);
+  const finalDays = remainingAfterYear % 30;
+
+  const parts = [];
+  if (years > 0) parts.push(`${years} tahun`);
+  if (months > 0) parts.push(`${months} bulan`);
+  if (finalDays > 0) parts.push(`${finalDays} hari`);
+  return `${parts.join(' ')} lalu`;
 };
 
 export const SegmentDetail = ({ segment, customers, loading, onBack }) => {
