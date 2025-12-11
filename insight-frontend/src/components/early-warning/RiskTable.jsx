@@ -79,20 +79,23 @@ const RiskTable = ({
 
   const formatLastActive = (days) => {
     if (!days) return '-';
-    
-    // Logic: 
-    // 1-30 days: "X day(s) ago"
-    // 31-365 days: "X month(s) Y day(s) ago"
-    // >365 days: "X year(s) Y month(s) Z day(s) ago"
+
+    // Logic:
+    // 1-30 days: "X hari lalu"
+    // 31-365 days: "X bulan Y hari lalu" (skip jika 0)
+    // >365 days: "X tahun Y bulan Z hari lalu" (skip jika 0)
 
     if (days <= 30) {
-      return `${days} ${days === 1 ? 'day' : 'days'} ago`;
-    } 
-    
+      return `${days} hari lalu`;
+    }
+
     if (days < 365) {
       const months = Math.floor(days / 30);
       const remainingDays = days % 30;
-      return `${months} ${months === 1 ? 'month' : 'months'} ${remainingDays} ${remainingDays === 1 ? 'day' : 'days'} ago`;
+      const parts = [];
+      if (months > 0) parts.push(`${months} bulan`);
+      if (remainingDays > 0) parts.push(`${remainingDays} hari`);
+      return `${parts.join(' ')} lalu`;
     }
 
     // > 365
@@ -101,12 +104,16 @@ const RiskTable = ({
     const months = Math.floor(remainingAfterYear / 30);
     const finalDays = remainingAfterYear % 30;
 
-    return `${years} ${years === 1 ? 'year' : 'years'} ${months} ${months === 1 ? 'month' : 'months'} ${finalDays} ${finalDays === 1 ? 'day' : 'days'} ago`;
+    const parts = [];
+    if (years > 0) parts.push(`${years} tahun`);
+    if (months > 0) parts.push(`${months} bulan`);
+    if (finalDays > 0) parts.push(`${finalDays} hari`);
+    return `${parts.join(' ')} lalu`;
   };
 
   const formatDateString = (dateStr) => {
     if (!dateStr) return '-';
-    return new Date(dateStr).toLocaleDateString('en-US', {
+    return new Date(dateStr).toLocaleDateString('id-ID', {
       day: 'numeric', month: 'short', year: 'numeric'
     });
   };
