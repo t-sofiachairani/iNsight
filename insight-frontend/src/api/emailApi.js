@@ -108,7 +108,7 @@ export const emailAiApi = {
    * Improve email content with AI
    */
   improveContent: async (data) => {
-    const response = await axios.post('http://localhost:4000/api/ai/improve-email', data);
+    const response = await axios.post('/ai/improve-email', data);
     return response.data;
   },
 };
