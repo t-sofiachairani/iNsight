@@ -27,7 +27,7 @@ export const Sidebar = ({ isOpen, activePage, setActivePage }) => {
       {/* Logo */}
       <div className="h-16 flex items-center justify-center border-b border-slate-800">
         <img
-          src="../../public/logo-insight.png"
+          src="../../logo-insight.png"
           alt="Insight Logo"
           className="h-9 object-contain"
         />
