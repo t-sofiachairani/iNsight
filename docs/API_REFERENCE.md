@@ -1,36 +1,39 @@
-# 📡 Referensi API - Dokumentasi Lengkap
 
-> Dokumentasi API komprehensif untuk iNsight Backend
+# 📡 API Reference - Complete Documentation
+
+> Comprehensive API documentation for iNsight Backend
 
 **Base URL:** `http://localhost:4000` (Development)
 **Production URL:** `https://api.yourdomain.com`
-**Versi**: 1.0.0
-**Terakhir Diperbarui**: 14 Desember 2025
+**Version**: 1.0.0
+**Last Updated**: December 14, 2025
 
 ---
 
-## 📑 Daftar Isi
 
-1. [Autentikasi](#autentikasi)
-2. [Format Response](#format-response)
-3. [Penanganan Error](#penanganan-error)
-4. [API Segmentasi](#api-segmentasi)
-5. [API Email CMS](#api-email-cms)
-6. [API Layanan AI](#api-layanan-ai)
-7. [API Early Warning](#api-early-warning)
-8. [Limit Rate](#limit-rate)
+## 📑 Table of Contents
+
+1. [Authentication](#authentication)
+2. [Response Format](#response-format)
+3. [Error Handling](#error-handling)
+4. [Segmentation API](#segmentation-api)
+5. [Email CMS API](#email-cms-api)
+6. [AI Service API](#ai-service-api)
+7. [Early Warning API](#early-warning-api)
+8. [Rate Limiting](#rate-limiting)
 9. [Testing](#testing)
 
 ---
 
-## 🔐 Autentikasi
 
-**Versi Saat Ini:** Tidak memerlukan autentikasi (v1.0)
+## 🔐 Authentication
 
-**Direncanakan (v2.0):**
-- Autentikasi API Key
-- Auth berbasis JWT token
-- Dukungan OAuth 2.0
+**Current Version:** No authentication required (v1.0)
+
+**Planned (v2.0):**
+- API Key authentication
+- JWT token-based auth
+- OAuth 2.0 support
 
 **Headers:**
 ```http
@@ -40,22 +43,24 @@ Accept: application/json
 
 ---
 
-## 📦 Format Response
 
-### Response Sukses
+## 📦 Response Format
 
-Semua response sukses mengikuti struktur ini:
+### Success Response
+
+All successful responses follow this structure:
 
 ```json
 {
   "status": "success",
   "data": { ... },
-  "meta": { ... },      // Opsional: paginasi, jumlah
+  "meta": { ... },      // Optional: pagination, count
   "timestamp": "2025-12-14T10:30:00.000Z"
 }
 ```
 
-### Response Error
+
+### Error Response
 
 ```json
 {
@@ -69,47 +74,48 @@ Semua response sukses mengikuti struktur ini:
 
 ---
 
-## ❌ Penanganan Error
 
-### Kode Status HTTP
+## ❌ Error Handling
 
-| Kode | Arti | Deskripsi |
+### HTTP Status Codes
+
+| Code | Meaning | Description |
 |------|---------|-------------|
-| 200 | OK | Request berhasil |
-| 201 | Created | Resource berhasil dibuat |
-| 400 | Bad Request | Parameter request tidak valid |
-| 404 | Not Found | Resource tidak ditemukan |
-| 500 | Internal Server Error | Error server |
-| 503 | Service Unavailable | Layanan sementara tidak tersedia (misal, AI) |
+| 200 | OK | Request successful |
+| 201 | Created | Resource created successfully |
+| 400 | Bad Request | Invalid request parameters |
+| 404 | Not Found | Resource not found |
+| 500 | Internal Server Error | Server error |
+| 503 | Service Unavailable | Service temporarily unavailable (e.g., AI) |
 
-### Kode Error Umum
+### Common Error Codes
 
 ```json
 {
   "code": "VALIDATION_ERROR",
-  "message": "Field yang diperlukan hilang"
+  "message": "Required field is missing"
 }
 
 {
   "code": "NOT_FOUND",
-  "message": "Resource tidak ditemukan"
+  "message": "Resource not found"
 }
 
 {
   "code": "API_KEY_INVALID",
-  "message": "API key Google tidak valid atau kadaluarsa"
+  "message": "Google API key is invalid or expired"
 }
 ```
 
 ---
 
-## 📊 API Segmentasi
+## 📊 Segmentation API
 
 Base path: `/api/segmentation`
 
-### 1. Dapatkan Semua Segmen
+### 1. Get All Segments
 
-Dapatkan daftar semua segmen pelanggan dengan statistik.
+Retrieve a list of all customer segments with statistics.
 
 **Endpoint:** `GET /api/segmentation/segments`
 
@@ -170,25 +176,26 @@ Content-Type: application/json
 }
 ```
 
-**Kode Status:**
-- `200 OK` - Sukses
-- `500 Internal Server Error` - Error database
+
+**Status Codes:**
+- `200 OK` - Success
+- `500 Internal Server Error` - Database error
 
 ---
 
-### 2. Dapatkan Pelanggan Segmen
+### 2. Get Segment Customers
 
-Dapatkan daftar pelanggan di segmen tertentu.
+Retrieve a list of customers in a specific segment.
 
 **Endpoint:** `GET /api/segmentation/segments/:name/customers`
 
 **Parameters:**
 
-| Parameter | Tipe | Lokasi | Diperlukan | Deskripsi |
+| Parameter | Type | Location | Required | Description |
 |-----------|------|----------|----------|-------------|
-| `name` | string | Path | Ya | Nama segmen (URL-encoded) |
-| `page` | integer | Query | Tidak | Nomor halaman (default: 1) |
-| `limit` | integer | Query | Tidak | Hasil per halaman (default: 20) |
+| `name` | string | Path | Yes | Segment name (URL-encoded) |
+| `page` | integer | Query | No | Page number (default: 1) |
+| `limit` | integer | Query | No | Results per page (default: 20) |
 
 **Request:**
 ```http
@@ -237,29 +244,30 @@ Host: localhost:4000
 }
 ```
 
-**Kode Status:**
-- `200 OK` - Sukses
-- `404 Not Found` - Segmen tidak ada
-- `500 Internal Server Error` - Error database
+
+**Status Codes:**
+- `200 OK` - Success
+- `404 Not Found` - Segment not found
+- `500 Internal Server Error` - Database error
 
 ---
 
-## 📧 API Email CMS
+## 📧 Email CMS API
 
 Base path: `/api/email`
 
-### 1. Dapatkan Semua Template
+### 1. Get All Templates
 
-Dapatkan daftar semua template email.
+Retrieve a list of all email templates.
 
 **Endpoint:** `GET /api/email/templates`
 
 **Query Parameters:**
 
-| Parameter | Tipe | Diperlukan | Deskripsi |
+| Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `segment_id` | string | Tidak | Filter berdasarkan segmen |
-| `status` | string | Tidak | Filter berdasarkan status (draft, active, archived) |
+| `segment_id` | string | No | Filter by segment |
+| `status` | string | No | Filter by status (draft, active, archived) |
 
 **Request:**
 ```http
@@ -290,15 +298,16 @@ Host: localhost:4000
 }
 ```
 
-**Kode Status:**
-- `200 OK` - Sukses
-- `500 Internal Server Error` - Error database
+
+**Status Codes:**
+- `200 OK` - Success
+- `500 Internal Server Error` - Database error
 
 ---
 
-### 2. Dapatkan Template berdasarkan ID
+### 2. Get Template by ID
 
-Dapatkan satu template email berdasarkan ID.
+Retrieve a single email template by ID.
 
 **Endpoint:** `GET /api/email/templates/:id`
 
@@ -328,16 +337,17 @@ Host: localhost:4000
 }
 ```
 
-**Kode Status:**
-- `200 OK` - Sukses
-- `404 Not Found` - Template tidak ditemukan
-- `500 Internal Server Error` - Error database
+
+**Status Codes:**
+- `200 OK` - Success
+- `404 Not Found` - Template not found
+- `500 Internal Server Error` - Database error
 
 ---
 
-### 3. Buat Template
+### 3. Create Template
 
-Buat template email baru.
+Create a new email template.
 
 **Endpoint:** `POST /api/email/templates`
 
@@ -370,32 +380,35 @@ Buat template email baru.
     "created_by": "admin",
     "tags": ["welcome", "vip", "premium"]
   },
-  "message": "Template berhasil dibuat",
+  "message": "Template created successfully",
   "timestamp": "2025-12-14T10:35:00.000Z"
 }
 ```
 
-**Field yang Diperlukan:**
+
+**Required Fields:**
 - `template_name` (string)
 - `subject` (string)
 - `body` (string)
 
-**Field Opsional:**
+**Optional Fields:**
 - `segment_id` (string)
 - `status` (string, default: "draft")
 - `created_by` (string)
 - `tags` (array of strings)
 
-**Kode Status:**
-- `201 Created` - Template dibuat
-- `400 Bad Request` - Error validasi
-- `500 Internal Server Error` - Error database
+
+**Status Codes:**
+- `201 Created` - Template created
+- `400 Bad Request` - Validation error
+- `500 Internal Server Error` - Database error
 
 ---
 
+
 ### 4. Update Template
 
-Update template email yang ada.
+Update an existing email template.
 
 **Endpoint:** `PATCH /api/email/templates/:id`
 
@@ -432,7 +445,8 @@ Content-Type: application/json
 }
 ```
 
-**Field yang Dapat Diupdate:**
+
+**Updatable Fields:**
 - `template_name`
 - `subject`
 - `body`
@@ -440,16 +454,18 @@ Content-Type: application/json
 - `status`
 - `tags`
 
-**Kode Status:**
-- `200 OK` - Template diperbarui
-- `404 Not Found` - Template tidak ditemukan
-- `500 Internal Server Error` - Error database
+
+**Status Codes:**
+- `200 OK` - Template updated
+- `404 Not Found` - Template not found
+- `500 Internal Server Error` - Database error
 
 ---
 
-### 5. Hapus Template
 
-Hapus template email.
+### 5. Delete Template
+
+Delete an email template.
 
 **Endpoint:** `DELETE /api/email/templates/:id`
 
@@ -463,30 +479,31 @@ Host: localhost:4000
 ```json
 {
   "status": "success",
-  "message": "Template berhasil dihapus",
+  "message": "Template deleted successfully",
   "timestamp": "2025-12-14T10:45:00.000Z"
 }
 ```
 
-**Kode Status:**
-- `200 OK` - Template dihapus
-- `404 Not Found` - Template tidak ditemukan
-- `500 Internal Server Error` - Error database
+
+**Status Codes:**
+- `200 OK` - Template deleted
+- `404 Not Found` - Template not found
+- `500 Internal Server Error` - Database error
 
 ---
 
-### 6. Dapatkan Semua Kampanye
+### 6. Get All Campaigns
 
-Dapatkan daftar semua kampanye email.
+Retrieve a list of all email campaigns.
 
 **Endpoint:** `GET /api/email/campaigns`
 
 **Query Parameters:**
 
-| Parameter | Tipe | Diperlukan | Deskripsi |
+| Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `status` | string | Tidak | Filter berdasarkan status (draft, scheduled, sending, sent) |
-| `segment_id` | string | Tidak | Filter berdasarkan segmen |
+| `status` | string | No | Filter by status (draft, scheduled, sending, sent) |
+| `segment_id` | string | No | Filter by segment |
 
 **Response:**
 ```json
@@ -515,7 +532,7 @@ Dapatkan daftar semua kampanye email.
 
 ---
 
-### 7. Dapatkan Kampanye berdasarkan ID
+### 7. Get Campaign by ID
 
 **Endpoint:** `GET /api/email/campaigns/:id`
 
@@ -543,7 +560,7 @@ Dapatkan daftar semua kampanye email.
 
 ---
 
-### 8. Buat Kampanye
+### 8. Create Campaign
 
 **Endpoint:** `POST /api/email/campaigns`
 
@@ -571,14 +588,14 @@ Dapatkan daftar semua kampanye email.
     "scheduled_at": "2025-01-01T08:00:00.000Z",
     "created_at": "2025-12-14T11:00:00.000Z"
   },
-  "message": "Kampanye berhasil dibuat",
+  "message": "Campaign created successfully",
   "timestamp": "2025-12-14T11:00:00.000Z"
 }
 ```
 
 ---
 
-### 9. Update Kampanye
+### 9. Update Campaign
 
 **Endpoint:** `PATCH /api/email/campaigns/:id`
 
@@ -592,7 +609,7 @@ Dapatkan daftar semua kampanye email.
 
 ---
 
-### 10. Dapatkan Statistik Kampanye
+### 10. Get Campaign Statistics
 
 **Endpoint:** `GET /api/email/campaigns/:id/stats`
 
@@ -619,13 +636,13 @@ Dapatkan daftar semua kampanye email.
 
 ---
 
-## 🤖 API Layanan AI
+## 🤖 AI Service API
 
 Base path: `/api/ai`
 
-### 1. Tingkatkan Konten Email
+### 1. Improve Email Content
 
-Gunakan Google Gemini AI untuk meningkatkan konten email.
+Use Google Gemini AI to enhance email content.
 
 **Endpoint:** `POST /api/ai/improve-email`
 
@@ -656,28 +673,29 @@ Gunakan Google Gemini AI untuk meningkatkan konten email.
 }
 ```
 
-**Field yang Diperlukan:**
-- `content` atau `body` (string) - Konten email yang akan ditingkatkan
 
-**Field Opsional:**
-- `subject` (string) - Subject line email
-- `segment` (string) - Segmen pelanggan target
-- `context` (string) - Konteks tambahan untuk AI
+**Required Fields:**
+- `content` or `body` (string) - Email content to be improved
 
-**Kode Status:**
-- `200 OK` - Sukses
-- `400 Bad Request` - Field yang diperlukan hilang
-- `500 Internal Server Error` - Error layanan AI
-- `503 Service Unavailable` - API key tidak valid
+**Optional Fields:**
+- `subject` (string) - Email subject line
+- `segment` (string) - Target customer segment
+- `context` (string) - Additional context for AI
 
-**Response Error (Masalah API Key):**
+**Status Codes:**
+- `200 OK` - Success
+- `400 Bad Request` - Required field missing
+- `500 Internal Server Error` - AI service error
+- `503 Service Unavailable` - Invalid API key
+
+**Error Response (API Key Issue):**
 ```json
 {
   "status": "error",
-  "message": "Layanan AI saat ini tidak tersedia. API key perlu diperbarui.",
+  "message": "AI service is currently unavailable. API key needs to be updated.",
   "code": "API_KEY_INVALID",
-  "instructions": "Silakan dapatkan Google Gemini API key baru dari https://aistudio.google.com/app/apikey",
-  "error": "Google API key dilaporkan bocor atau tidak valid"
+  "instructions": "Please obtain a new Google Gemini API key from https://aistudio.google.com/app/apikey",
+  "error": "Google API key reported as leaked or invalid"
 }
 ```
 
@@ -738,22 +756,23 @@ Generate persona pelanggan untuk segmen.
 }
 ```
 
-**Field yang Diperlukan:**
-- `segmentId` (string) - Identifier segmen
 
-**Kode Status:**
-- `200 OK` - Sukses
-- `400 Bad Request` - segmentId hilang
-- `404 Not Found` - Segmen tidak ditemukan
-- `500 Internal Server Error` - Generate AI gagal
-- `503 Service Unavailable` - Error API key
-- `504 Gateway Timeout` - Timeout request AI
+**Required Fields:**
+- `segmentId` (string) - Segment identifier
+
+**Status Codes:**
+- `200 OK` - Success
+- `400 Bad Request` - segmentId missing
+- `404 Not Found` - Segment not found
+- `500 Internal Server Error` - AI generation failed
+- `503 Service Unavailable` - API key error
+- `504 Gateway Timeout` - AI request timeout
 
 ---
 
-### 3. Generate Strategi AI
+### 3. Generate AI Strategy
 
-Generate strategi marketing untuk segmen.
+Generate marketing strategy for a segment.
 
 **Endpoint:** `POST /api/ai/segment/strategy`
 
@@ -801,35 +820,36 @@ Generate strategi marketing untuk segmen.
 }
 ```
 
-**Field yang Diperlukan:**
-- `segmentId` (string) - Identifier segmen
 
-**Kode Status:**
-- `200 OK` - Sukses
-- `400 Bad Request` - segmentId hilang
-- `404 Not Found` - Segmen tidak ditemukan
-- `500 Internal Server Error` - Generate AI gagal
+**Required Fields:**
+- `segmentId` (string) - Segment identifier
+
+**Status Codes:**
+- `200 OK` - Success
+- `400 Bad Request` - segmentId missing
+- `404 Not Found` - Segment not found
+- `500 Internal Server Error` - AI generation failed
 
 ---
 
-## ⚠️ API Early Warning
+## ⚠️ Early Warning API
 
 Base path: `/api/early-warning`
 
-### 1. Dapatkan Pelanggan Berisiko Tinggi
+### 1. Get High-Risk Customers
 
-Dapatkan daftar pelanggan berisiko.
+Retrieve a list of high-risk customers.
 
 **Endpoint:** `GET /api/early-warning`
 
 **Query Parameters:**
 
-| Parameter | Tipe | Default | Deskripsi |
+| Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `page` | integer | 1 | Nomor halaman |
-| `limit` | integer | 20 | Hasil per halaman |
-| `threshold` | integer | 50 | Skor risiko minimum |
-| `segment` | string | null | Filter berdasarkan nama segmen |
+| `page` | integer | 1 | Page number |
+| `limit` | integer | 20 | Results per page |
+| `threshold` | integer | 50 | Minimum risk score |
+| `segment` | string | null | Filter by segment name |
 
 **Request:**
 ```http
@@ -873,15 +893,16 @@ Host: localhost:4000
 }
 ```
 
-**Kode Status:**
-- `200 OK` - Sukses
-- `500 Internal Server Error` - Error database
+
+**Status Codes:**
+- `200 OK` - Success
+- `500 Internal Server Error` - Database error
 
 ---
 
-### 2. Kirim Intervensi Manual
+### 2. Send Manual Intervention
 
-Kirim email intervensi ke pelanggan berisiko.
+Send intervention email to high-risk customers.
 
 **Endpoint:** `POST /api/early-warning/send`
 
@@ -897,7 +918,7 @@ Kirim email intervensi ke pelanggan berisiko.
 ```json
 {
   "status": "success",
-  "message": "Email berhasil dikirim ke John Doe",
+  "message": "Email sent successfully to John Doe",
   "data": {
     "success": true,
     "customer_name": "John Doe",
@@ -908,30 +929,32 @@ Kirim email intervensi ke pelanggan berisiko.
 }
 ```
 
-**Field yang Diperlukan:**
+
+**Required Fields:**
 - `customer_id` (string)
 - `email` (string)
 
-**Kode Status:**
-- `200 OK` - Email terkirim
-- `400 Bad Request` - Field yang diperlukan hilang
-- `404 Not Found` - Pelanggan tidak ditemukan atau tidak ada template tersedia
-- `500 Internal Server Error` - Pengiriman email gagal
+**Status Codes:**
+- `200 OK` - Email sent
+- `400 Bad Request` - Required field missing
+- `404 Not Found` - Customer not found or no template available
+- `500 Internal Server Error` - Email sending failed
 
 ---
 
-## 🚦 Limit Rate
 
-### Limit Default
+## 🚦 Rate Limiting
+
+### Default Limits
 
 | Endpoint | Limit | Window |
 |----------|-------|--------|
-| Semua endpoint `/api/*` | 100 request | 15 menit |
-| Endpoint `/api/ai/*` | 20 request | 1 jam |
+| All `/api/*` endpoints | 100 requests | 15 minutes |
+| `/api/ai/*` endpoint | 20 requests | 1 hour |
 
 ### Headers
 
-Informasi limit rate dikembalikan di header response:
+Rate limit information is returned in the response headers:
 
 ```http
 X-RateLimit-Limit: 100
@@ -939,12 +962,12 @@ X-RateLimit-Remaining: 95
 X-RateLimit-Reset: 1702550400
 ```
 
-### Response Limit Rate Terlampaui
+### Rate Limit Exceeded Response
 
 ```json
 {
   "status": "error",
-  "message": "Terlalu banyak request dari IP ini",
+  "message": "Too many requests from this IP",
   "code": "RATE_LIMIT_EXCEEDED",
   "retry_after": 900
 }
@@ -952,16 +975,17 @@ X-RateLimit-Reset: 1702550400
 
 ---
 
+
 ## 🧪 Testing
 
-### Menggunakan cURL
+### Using cURL
 
-**Test API Segmentasi:**
+**Test Segmentation API:**
 ```bash
 curl -X GET http://localhost:4000/api/segmentation/segments
 ```
 
-**Test Pembuatan Template Email:**
+**Test Create Email Template:**
 ```bash
 curl -X POST http://localhost:4000/api/email/templates \
   -H "Content-Type: application/json" \
@@ -974,7 +998,7 @@ curl -X POST http://localhost:4000/api/email/templates \
   }'
 ```
 
-**Test Peningkatan AI:**
+**Test AI Enhancement:**
 ```bash
 curl -X POST http://localhost:4000/api/ai/improve-email \
   -H "Content-Type: application/json" \
@@ -985,13 +1009,13 @@ curl -X POST http://localhost:4000/api/ai/improve-email \
   }'
 ```
 
-### Menggunakan Postman
+### Using Postman
 
-1. Import collection (buat dari dokumentasi ini)
-2. Set variabel base URL: `{{baseUrl}} = http://localhost:4000`
-3. Test semua endpoint
+1. Import collection (create from this documentation)
+2. Set base URL variable: `{{baseUrl}} = http://localhost:4000`
+3. Test all endpoints
 
-### Menggunakan httpie
+### Using httpie
 
 ```bash
 # Install httpie
@@ -1009,40 +1033,42 @@ http POST localhost:4000/api/email/templates \
 
 ---
 
+
 ## 📝 Changelog
 
 ### v1.0.0 (2025-12-14)
 
-**Ditambahkan:**
-- API segmentasi lengkap
-- Operasi CRUD Email CMS
-- Peningkatan konten AI
-- Generate persona AI
-- Generate strategi AI
-- Sistem early warning
+**Added:**
+- Complete segmentation API
+- Email CMS CRUD operations
+- AI content enhancement
+- AI persona generation
+- AI strategy generation
+- Early warning system
 - Rate limiting
 
-**Direncanakan untuk v2.0:**
-- Autentikasi (API keys, JWT)
-- Webhooks untuk event kampanye
-- Operasi bulk
-- Filtering & pencarian lanjutan
-- Endpoint analytics
+**Planned for v2.0:**
+- Authentication (API keys, JWT)
+- Webhooks for campaign events
+- Bulk operations
+- Advanced filtering & search
+- Analytics endpoint
 
 ---
 
-## 📞 Dukungan
 
-**Issues:** Laporkan bug via GitHub Issues
-**Dokumentasi:** Periksa folder `/docs` untuk panduan detail
-**Status API:** Monitor di endpoint `/health` (segera hadir)
+## 📞 Support
 
----
-
-**Status**: ✅ **Lengkap & Siap Produksi**
-**Versi**: 1.0.0
-**Terakhir Diperbarui**: 14 Desember 2025
+**Issues:** Report bugs via GitHub Issues
+**Documentation:** Check the `/docs` folder for detailed guides
+**API Status:** Monitor at `/health` endpoint (coming soon)
 
 ---
 
-_API RESTful yang dirancang dengan kejelasan, konsistensi, dan pengalaman developer dalam pikiran_
+**Status**: ✅ **Complete & Production Ready**
+**Version**: 1.0.0
+**Last Updated**: December 14, 2025
+
+---
+
+_RESTful API designed with clarity, consistency, and developer experience in mind_
