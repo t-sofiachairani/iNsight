@@ -1,144 +1,150 @@
-# 🚀 Panduan Deployment - iNsight Production
 
-> Panduan deployment lengkap untuk environment produksi
+# 🚀 Deployment Guide - iNsight Production
 
-**Versi**: 1.0.0
-**Terakhir Diperbarui**: 14 Desember 2025
-**Status**: ✅ Siap untuk Produksi
+> Complete deployment guide for the production environment
+
+**Version**: 1.0.0
+**Last Updated**: December 14, 2025
+**Status**: ✅ Production Ready
 
 ---
 
-## 📑 Daftar Isi
 
-1. [Checklist Pra-Deployment](#checklist-pra-deployment)
-2. [Pengaturan Environment](#pengaturan-environment)
-3. [Migrasi Database](#migrasi-database)
-4. [Deployment Backend](#deployment-backend)
-5. [Deployment Frontend](#deployment-frontend)
-6. [Penjadwalan Layanan ML](#penjadwalan-layanan-ml)
+## 📑 Table of Contents
+
+1. [Pre-Deployment Checklist](#pre-deployment-checklist)
+2. [Environment Setup](#environment-setup)
+3. [Database Migration](#database-migration)
+4. [Backend Deployment](#backend-deployment)
+5. [Frontend Deployment](#frontend-deployment)
+6. [ML Service Scheduling](#ml-service-scheduling)
 7. [Monitoring & Logging](#monitoring--logging)
-8. [Best Practices Keamanan](#best-practices-keamanan)
-9. [Pertimbangan Scaling](#pertimbangan-scaling)
-10. [Strategi Rollback](#strategi-rollback)
+8. [Security Best Practices](#security-best-practices)
+9. [Scaling Considerations](#scaling-considerations)
+10. [Rollback Strategy](#rollback-strategy)
 
 ---
 
-## ✅ Checklist Pra-Deployment
 
-### Kualitas Kode
+## ✅ Pre-Deployment Checklist
 
-- [ ] Semua test berhasil
-- [ ] Tidak ada console.log atau debug statements di kode produksi
-- [ ] Code linting berhasil (ESLint untuk frontend, tidak ada warning Python)
-- [ ] Dependencies diperbarui ke versi stabil
-- [ ] Kerentanan keamanan diselesaikan (`npm audit`, `pip check`)
+### Code Quality
 
-### Konfigurasi
+- [ ] All tests pass
+- [ ] No console.log or debug statements in production code
+- [ ] Code linting passes (ESLint for frontend, no Python warnings)
+- [ ] Dependencies updated to stable versions
+- [ ] Security vulnerabilities resolved (`npm audit`, `pip check`)
 
-- [ ] Environment variables dikonfigurasi untuk produksi
-- [ ] Connection strings database diperbarui
-- [ ] API keys diamankan (tidak hardcoded)
-- [ ] Pengaturan CORS dikonfigurasi untuk domain produksi
-- [ ] Rate limiting diaktifkan
+### Configuration
+
+- [ ] Environment variables configured for production
+- [ ] Database connection strings updated
+- [ ] API keys secured (not hardcoded)
+- [ ] CORS settings configured for production domain
+- [ ] Rate limiting enabled
 
 ### Database
 
-- [ ] Migrasi database diuji
-- [ ] Backup database dikonfigurasi
-- [ ] Indeks dibuat untuk performa
-- [ ] Data di-seed (segments, template awal)
+- [ ] Database migration tested
+- [ ] Database backup configured
+- [ ] Indexes created for performance
+- [ ] Data seeded (segments, initial templates)
 
-### Performa
+### Performance
 
-- [ ] Ukuran bundle frontend dioptimasi (< 1MB)
-- [ ] Waktu respons API dapat diterima (< 500ms)
-- [ ] Query database dioptimasi (tidak ada query N+1)
-- [ ] Aset statis di-cache
+- [ ] Frontend bundle size optimized (< 1MB)
+- [ ] API response time acceptable (< 500ms)
+- [ ] Database queries optimized (no N+1 queries)
+- [ ] Static assets cached
 
 ---
 
-## 🌍 Pengaturan Environment
 
-### Opsi Deployment
+## 🌍 Environment Setup
 
-#### Opsi 1: Cloud Platform (Direkomendasikan)
+### Deployment Options
+
+#### Option 1: Cloud Platform (Recommended)
 
 **Backend:**
 - **Vercel** (Node.js)
 - **Railway** (Node.js + PostgreSQL)
 - **Render** (Full stack)
-- **AWS EC2** (Setup custom)
+- **AWS EC2** (Custom setup)
 
 **Frontend:**
-- **Vercel** (Direkomendasikan untuk Vite/React)
+- **Vercel** (Recommended for Vite/React)
 - **Netlify**
 - **Cloudflare Pages**
 - **AWS S3 + CloudFront**
 
 **Database:**
-- **Supabase** (Sudah dikonfigurasi)
+- **Supabase** (Already configured)
 
-#### Opsi 2: VPS (DigitalOcean, Linode, AWS EC2)
+#### Option 2: VPS (DigitalOcean, Linode, AWS EC2)
 
-Keuntungan:
-- Kontrol penuh atas environment
-- Biaya lebih rendah untuk traffic tinggi
-- Fleksibilitas untuk konfigurasi custom
+Benefits:
+- Full control over environment
+- Lower cost for high traffic
+- Flexibility for custom configuration
 
 ---
 
-## 🗄️ Migrasi Database
+npm start
 
-### Langkah 1: Setup Database Produksi
+## 🗄️ Database Migration
 
-**Menggunakan Supabase:**
+### Step 1: Set Up Production Database
 
-1. **Buat Proyek Produksi**
-   ```
-   - Buka https://supabase.com
-   - Buat proyek baru (Production)
-   - Pilih region terdekat dengan pengguna
-   - Pilih password yang kuat
-   ```
+**Using Supabase:**
 
-2. **Dapatkan Detail Koneksi**
-   ```
-   Project Settings → Database
-   - Copy Connection String (mode Transaction)
-   - Copy Project URL
-   - Copy anon/public API key
-   ```
+1. **Create Production Project**
+  ```
+  - Go to https://supabase.com
+  - Create a new project (Production)
+  - Choose the region closest to your users
+  - Choose a strong password
+  ```
 
-3. **Atur Connection Pooling**
-   ```
-   Database → Connection Pooling
-   - Aktifkan Transaction Pooler (Port 5432)
-   - Max connections: 15-20 (sesuaikan dengan plan)
-   ```
+2. **Get Connection Details**
+  ```
+  Project Settings → Database
+  - Copy Connection String (Transaction mode)
+  - Copy Project URL
+  - Copy anon/public API key
+  ```
 
-### Langkah 2: Jalankan Migrasi
+3. **Set Up Connection Pooling**
+  ```
+  Database → Connection Pooling
+  - Enable Transaction Pooler (Port 5432)
+  - Max connections: 15-20 (adjust to your plan)
+  ```
 
-**Migrasi Otomatis (Direkomendasikan):**
+### Step 2: Run Migration
+
+**Automatic Migration (Recommended):**
 
 ```bash
 cd insight-backend
 
-# Set URL database produksi
+# Set production database URL
 export SUPABASE_DB_URL="postgresql://postgres:password@db.xxx.supabase.co:5432/postgres"
 
-# Jalankan server (migrasi auto-execute saat startup)
-npm start
+# Start server (migration auto-executes on startup)
+
 ```
 
-**Migrasi Manual:**
+**Manual Migration:**
 
 ```sql
--- Koneksi ke Supabase SQL Editor
--- Copy paste konten dari: insight-backend/migrations/001_initial_schema.sql
--- Eksekusi script SQL
+# Connect to Supabase SQL Editor
+# Copy and paste content from: insight-backend/migrations/001_initial_schema.sql
+# Execute SQL script
 ```
 
-### Langkah 3: Seed Data Awal
+### Step 3: Seed Initial Data
 
 ```bash
 # Seed email templates
@@ -146,34 +152,36 @@ cd scripts
 node create-templates.js
 ```
 
-### Langkah 4: Jalankan Pipeline RFM
+### Step 4: Run RFM Pipeline
 
 ```bash
 cd ml-service
-source venv/bin/activate  # atau venv\Scripts\activate di Windows
+source venv/bin/activate  # or venv\Scripts\activate on Windows
 
-# Set URL DB produksi
+# Set production DB URL
 export SUPABASE_DB_URL="postgresql://..."
 
-# Jalankan pipeline
+# Run pipeline
 python rfm_pipeline.py
 ```
-
 ---
 
-## 🖥️ Deployment Backend
+sudo apt install -y nodejs
+sudo npm install -g pm2
 
-### Opsi A: Deploy ke Vercel (Direkomendasikan)
+## 🖥️ Backend Deployment
 
-**Langkah 1: Install Vercel CLI**
+### Option A: Deploy to Vercel (Recommended)
+
+**Step 1: Install Vercel CLI**
 
 ```bash
 npm install -g vercel
 ```
 
-**Langkah 2: Konfigurasi Proyek**
+**Step 2: Project Configuration**
 
-Buat `vercel.json` di `insight-backend/`:
+Create `vercel.json` in `insight-backend/`:
 
 ```json
 {
@@ -196,22 +204,22 @@ Buat `vercel.json` di `insight-backend/`:
 }
 ```
 
-**Langkah 3: Deploy**
+**Step 3: Deploy**
 
 ```bash
 cd insight-backend
 vercel --prod
 
-# Ikuti prompts:
-# - Nama proyek: insight-backend
+# Follow prompts:
+# - Project name: insight-backend
 # - Framework: Other
 # - Set environment variables
 ```
 
-**Langkah 4: Set Environment Variables**
+**Step 4: Set Environment Variables**
 
 ```bash
-# Via Vercel Dashboard atau CLI
+# Via Vercel Dashboard or CLI
 vercel env add SUPABASE_URL production
 vercel env add SUPABASE_KEY production
 vercel env add SUPABASE_DB_URL production
@@ -219,15 +227,15 @@ vercel env add GOOGLE_API_KEY production
 vercel env add PORT production
 ```
 
-### Opsi B: Deploy ke Railway
+### Option B: Deploy to Railway
 
-**Langkah 1: Install Railway CLI**
+**Step 1: Install Railway CLI**
 
 ```bash
 npm install -g railway
 ```
 
-**Langkah 2: Inisialisasi Proyek**
+**Step 2: Initialize Project**
 
 ```bash
 cd insight-backend
@@ -235,7 +243,7 @@ railway login
 railway init
 ```
 
-**Langkah 3: Tambahkan Environment Variables**
+**Step 3: Add Environment Variables**
 
 ```bash
 railway variables set SUPABASE_URL="https://xxx.supabase.co"
@@ -245,35 +253,35 @@ railway variables set GOOGLE_API_KEY="your-key"
 railway variables set PORT=4000
 ```
 
-**Langkah 4: Deploy**
+**Step 4: Deploy**
 
 ```bash
 railway up
 ```
 
-### Opsi C: Deploy ke VPS (Ubuntu)
+### Option C: Deploy to VPS (Ubuntu)
 
-**Langkah 1: Setup Server**
+**Step 1: Set Up Server**
 
 ```bash
-# SSH ke server
+# SSH to server
 ssh user@your-server-ip
 
-# Update sistem
+# Update system
 sudo apt update && sudo apt upgrade -y
 
 # Install Node.js 22
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-sudo apt install -y nodejs
+
 
 # Install PM2 (Process Manager)
-sudo npm install -g pm2
+---
 
 # Install Git
 sudo apt install -y git
 ```
 
-**Langkah 2: Clone Repository**
+**Step 2: Clone Repository**
 
 ```bash
 cd /var/www
@@ -282,7 +290,7 @@ cd iNsight/insight-backend
 sudo npm install --production
 ```
 
-**Langkah 3: Konfigurasi Environment**
+**Step 3: Configure Environment**
 
 ```bash
 sudo nano .env
@@ -297,25 +305,25 @@ SUPABASE_DB_URL=postgresql://...
 GOOGLE_API_KEY=your-key
 ```
 
-**Langkah 4: Mulai dengan PM2**
+**Step 4: Start with PM2**
 
 ```bash
-# Mulai aplikasi
+# Start application
 pm2 start src/server.js --name "insight-backend"
 
-# Simpan konfigurasi PM2
+# Save PM2 configuration
 pm2 save
 
-# Setup auto-restart saat reboot
+# Set up auto-restart on reboot
 pm2 startup
 ```
 
-**Langkah 5: Konfigurasi Nginx**
+**Step 5: Configure Nginx**
 
 ```bash
 sudo apt install -y nginx
 
-# Buat konfigurasi Nginx
+# Create Nginx configuration
 sudo nano /etc/nginx/sites-available/insight-backend
 ```
 
@@ -339,30 +347,30 @@ server {
 ```
 
 ```bash
-# Aktifkan site
+# Enable site
 sudo ln -s /etc/nginx/sites-available/insight-backend /etc/nginx/sites-enabled/
 
-# Test konfigurasi
+# Test configuration
 sudo nginx -t
 
 # Restart Nginx
 sudo systemctl restart nginx
 ```
 
-**Langkah 6: Setup SSL dengan Let's Encrypt**
+**Step 6: Set Up SSL with Let's Encrypt**
 
 ```bash
 sudo apt install -y certbot python3-certbot-nginx
 sudo certbot --nginx -d api.yourdomain.com
 ```
 
----
+npm install -g vercel
 
-## 🎨 Deployment Frontend
+## 🎨 Frontend Deployment
 
-### Opsi A: Deploy ke Vercel (Direkomendasikan)
+### Option A: Deploy to Vercel (Recommended)
 
-**Langkah 1: Konfigurasi Build**
+**Step 1: Build Configuration**
 
 Update `insight-frontend/.env.production`:
 
@@ -371,19 +379,19 @@ VITE_API_URL=https://api.yourdomain.com
 VITE_ENV=production
 ```
 
-**Langkah 2: Deploy**
+**Step 2: Deploy**
 
 ```bash
 cd insight-frontend
 
-# Install Vercel CLI (jika belum)
-npm install -g vercel
+# Install Vercel CLI (if not installed)
+
 
 # Deploy
 vercel --prod
 ```
 
-**Langkah 3: Konfigurasi via Dashboard**
+**Step 3: Configure via Dashboard**
 
 ```
 Vercel Dashboard:
@@ -393,93 +401,95 @@ Vercel Dashboard:
 - Framework Preset: Vite
 ```
 
-### Opsi B: Deploy ke Netlify
+### Option B: Deploy to Netlify
 
-**Langkah 1: Build Produksi**
+**Step 1: Production Build**
 
 ```bash
 cd insight-frontend
 npm run build
 ```
 
-**Langkah 2: Install Netlify CLI**
+**Step 2: Install Netlify CLI**
 
 ```bash
 npm install -g netlify-cli
 ```
 
-**Langkah 3: Deploy**
+**Step 3: Deploy**
 
 ```bash
 netlify deploy --prod --dir=dist
 ```
 
-### Opsi C: Deploy ke VPS
+### Option C: Deploy to VPS
 
-**Langkah 1: Build**
+**Step 1: Build**
 
 ```bash
 cd insight-frontend
 npm run build
 ```
 
-**Langkah 2: Copy ke Server**
+**Step 2: Copy to Server**
 
 ```bash
-# Dari mesin lokal
+# From local machine
 scp -r dist/* user@server:/var/www/insight-frontend/
 ```
 
-**Langkah 3: Konfigurasi Nginx**
+**Step 3: Configure Nginx**
 
 ```bash
-# Di server
+# On server
 sudo nano /etc/nginx/sites-available/insight-frontend
 ```
 
 ```nginx
 server {
-    listen 80;
-    server_name yourdomain.com www.yourdomain.com;
+  listen 80;
+  server_name yourdomain.com www.yourdomain.com;
 
-    root /var/www/insight-frontend;
-    index index.html;
+  root /var/www/insight-frontend;
+  index index.html;
 
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
+  location / {
+    try_files $uri $uri/ /index.html;
+  }
 
-    # Cache aset statis
-    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf)$ {
-        expires 1y;
-        add_header Cache-Control "public, immutable";
-    }
+  # Cache static assets
+  location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf)$ {
+    expires 1y;
+    add_header Cache-Control "public, immutable";
+  }
 
-    # Kompresi Gzip
-    gzip on;
-    gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
+  # Gzip Compression
+  gzip on;
+  gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
 }
 ```
 
 ```bash
-# Aktifkan site
+# Enable site
 sudo ln -s /etc/nginx/sites-available/insight-frontend /etc/nginx/sites-enabled/
 
-# Test dan restart
+# Test and restart
 sudo nginx -t
 sudo systemctl restart nginx
 
-# Setup SSL
+# Set up SSL
 sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com
 ```
-
 ---
 
-## ⏰ Penjadwalan Layanan ML
+on:
+jobs:
 
-### Opsi 1: Cron Job (VPS/Linux)
+## ⏰ ML Service Scheduling
 
-**Langkah 1: Buat Script Cron**
+### Option 1: Cron Job (VPS/Linux)
+
+**Step 1: Create Cron Script**
 
 ```bash
 sudo nano /opt/insight/run-rfm-pipeline.sh
@@ -496,36 +506,36 @@ python rfm_pipeline.py >> /var/log/rfm-pipeline.log 2>&1
 sudo chmod +x /opt/insight/run-rfm-pipeline.sh
 ```
 
-**Langkah 2: Setup Cron**
+**Step 2: Set Up Cron**
 
 ```bash
 crontab -e
 ```
 
 ```cron
-# Jalankan pipeline RFM setiap Senin jam 2 pagi
+# Run RFM pipeline every Monday at 2 AM
 0 2 * * 1 /opt/insight/run-rfm-pipeline.sh
 
-# Jalankan pipeline RFM setiap hari jam 3 pagi
+# Run RFM pipeline every day at 3 AM
 0 3 * * * /opt/insight/run-rfm-pipeline.sh
 
-# Jalankan pipeline RFM setiap minggu pada Minggu jam 1 pagi
+# Run RFM pipeline every Sunday at 1 AM
 0 1 * * 0 /opt/insight/run-rfm-pipeline.sh
 ```
 
-### Opsi 2: GitHub Actions (Cloud)
+### Option 2: GitHub Actions (Cloud)
 
-Buat `.github/workflows/rfm-pipeline.yml`:
+Create `.github/workflows/rfm-pipeline.yml`:
 
 ```yaml
 name: Run RFM Pipeline
 
-on:
-  schedule:
-    - cron: '0 2 * * 1'  # Setiap Senin jam 2 pagi UTC
-  workflow_dispatch:  # Trigger manual
 
-jobs:
+  schedule:
+    - cron: '0 2 * * 1'  # Every Monday at 2 AM UTC
+  workflow_dispatch:  # Manual trigger
+
+---
   run-pipeline:
     runs-on: ubuntu-latest
 
@@ -551,40 +561,39 @@ jobs:
           python rfm_pipeline.py
 ```
 
-Tambahkan secret di GitHub:
+Add secret in GitHub:
 ```
 Repository → Settings → Secrets → Actions
-Tambah: SUPABASE_DB_URL
+Add: SUPABASE_DB_URL
 ```
 
----
 
 ## 📊 Monitoring & Logging
 
-### Monitoring Aplikasi
+### Application Monitoring
 
-**Opsi 1: Monitoring PM2 (VPS)**
+**Option 1: PM2 Monitoring (VPS)**
 
 ```bash
-# Lihat logs
+# View logs
 pm2 logs insight-backend
 
-# Monitor real-time
+# Real-time monitoring
 pm2 monit
 
-# Lihat metrik
+# View metrics
 pm2 status
 ```
 
-**Opsi 2: Log Cloud Platform**
+**Option 2: Cloud Platform Logs**
 
 - **Vercel:** Dashboard → Deployments → Logs
 - **Railway:** Dashboard → Deployments → Logs
 - **Netlify:** Dashboard → Deploys → Deploy log
 
-### Pelacakan Error
+### Error Tracking
 
-**Setup Sentry (Direkomendasikan):**
+**Setup Sentry (Recommended):**
 
 ```bash
 npm install @sentry/node @sentry/vite-plugin
@@ -601,7 +610,7 @@ Sentry.init({
   tracesSampleRate: 1.0,
 });
 
-// Tambahkan error handler
+// Add error handler
 app.use(Sentry.Handlers.errorHandler());
 ```
 
@@ -618,35 +627,36 @@ Sentry.init({
 });
 ```
 
-### Monitoring Database
+### Database Monitoring
 
 **Supabase Dashboard:**
-- Monitor performa query
-- Periksa penggunaan connection pool
-- Review query yang lambat
-- Atur alert untuk CPU/memory tinggi
+- Monitor query performance
+- Check connection pool usage
+- Review slow queries
+- Set alerts for high CPU/memory
 
 ---
 
-## 🔒 Best Practices Keamanan
+
+## 🔒 Security Best Practices
 
 ### Environment Variables
 
-**Jangan pernah commit:**
-- ❌ File `.env`
+**Never commit:**
+- ❌ `.env` file
 - ❌ API keys
-- ❌ Password database
+- ❌ Database passwords
 - ❌ JWT secrets
 
-**Selalu:**
-- ✅ Gunakan template `.env.example`
-- ✅ Simpan secrets di environment variables platform
-- ✅ Rotasi API keys secara berkala
-- ✅ Gunakan key berbeda untuk dev/staging/production
+**Always:**
+- ✅ Use `.env.example` template
+- ✅ Store secrets in platform environment variables
+- ✅ Rotate API keys regularly
+- ✅ Use different keys for dev/staging/production
 
-### Konfigurasi CORS
+### CORS Configuration
 
-**Produksi (insight-backend/src/app.js):**
+**Production (insight-backend/src/app.js):**
 
 ```javascript
 import cors from 'cors';
@@ -676,24 +686,24 @@ app.use(cors({
 npm install express-rate-limit
 ```
 
-**Konfigurasi (src/app.js):**
+**Configuration (src/app.js):**
 
 ```javascript
 import rateLimit from 'express-rate-limit';
 
 const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 menit
-  max: 100, // 100 request per windowMs
-  message: 'Terlalu banyak request dari IP ini'
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // 100 requests per windowMs
+  message: 'Too many requests from this IP'
 });
 
 app.use('/api/', limiter);
 
-// Limit lebih ketat untuk endpoint AI
+// Stricter limit for AI endpoint
 const aiLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 jam
-  max: 20, // 20 request per jam
-  message: 'Kuota AI terlampaui. Silakan coba lagi nanti.'
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 20, // 20 requests per hour
+  message: 'AI quota exceeded. Please try again later.'
 });
 
 app.use('/api/ai/', aiLimiter);
@@ -701,10 +711,10 @@ app.use('/api/ai/', aiLimiter);
 
 ### HTTPS/SSL
 
-**Selalu gunakan HTTPS di produksi:**
-- ✅ Let's Encrypt (gratis) via Certbot
-- ✅ Cloudflare SSL (gratis)
-- ✅ SSL yang dikelola platform (Vercel, Netlify)
+**Always use HTTPS in production:**
+- ✅ Let's Encrypt (free) via Certbot
+- ✅ Cloudflare SSL (free)
+- ✅ Platform-managed SSL (Vercel, Netlify)
 
 ### Security Headers
 
@@ -730,22 +740,23 @@ app.use(helmet({
 
 ---
 
-## 📈 Pertimbangan Scaling
 
-### Optimasi Database
+## 📈 Scaling Considerations
 
-**Indeks:**
+### Database Optimization
+
+**Indexes:**
 
 ```sql
--- Pencarian transaksi
+# Transaction search
 CREATE INDEX idx_transactions_customer ON transactions(customer_id);
 CREATE INDEX idx_transactions_date ON transactions(transaction_date);
 
--- Query RFM
+# RFM queries
 CREATE INDEX idx_rfm_segment ON rfm_features(segment_name);
 CREATE INDEX idx_rfm_recency ON rfm_features(recency);
 
--- Template email
+# Email templates
 CREATE INDEX idx_templates_segment ON email_templates(segment_id);
 CREATE INDEX idx_templates_status ON email_templates(status);
 ```
@@ -753,7 +764,7 @@ CREATE INDEX idx_templates_status ON email_templates(status);
 **Connection Pooling:**
 
 ```javascript
-// Tingkatkan pool size untuk traffic tinggi
+// Increase pool size for high traffic
 const supabase = createClient(url, key, {
   db: {
     poolSize: 20  // Default: 10
@@ -761,20 +772,20 @@ const supabase = createClient(url, key, {
 });
 ```
 
-### Scaling Backend
+### Backend Scaling
 
 **Horizontal Scaling:**
-- Gunakan load balancer (Nginx, AWS ALB)
-- Jalankan beberapa instance backend
-- Arsitektur session-less (stateless API)
+- Use a load balancer (Nginx, AWS ALB)
+- Run multiple backend instances
+- Stateless API architecture
 
 **Vertical Scaling:**
-- Tingkatkan RAM/CPU server
-- Optimasi penggunaan memori
-- Aktifkan Node.js clustering
+- Increase server RAM/CPU
+- Optimize memory usage
+- Enable Node.js clustering
 
 ```javascript
-// src/server.js dengan clustering
+// src/server.js with clustering
 import cluster from 'cluster';
 import os from 'os';
 
@@ -784,12 +795,12 @@ if (cluster.isPrimary) {
     cluster.fork();
   }
 } else {
-  // Mulai server
+  // Start server
   app.listen(PORT);
 }
 ```
 
-### Optimasi Frontend
+### Frontend Optimization
 
 **Code Splitting:**
 
@@ -812,135 +823,138 @@ function App() {
 }
 ```
 
-**CDN untuk Aset Statis:**
-- Gunakan Cloudflare CDN
-- Aktifkan browser caching
-- Optimasi gambar (format WebP)
-- Minify bundle CSS/JS
+**CDN for Static Assets:**
+- Use Cloudflare CDN
+- Enable browser caching
+- Optimize images (WebP format)
+- Minify CSS/JS bundles
 
 ---
 
-## 🔄 Strategi Rollback
 
-### Rollback Frontend
+## 🔄 Rollback Strategy
+
+### Frontend Rollback
 
 **Vercel/Netlify:**
 ```
-Dashboard → Deployments → Pilih deployment sebelumnya → Promote to Production
+Dashboard → Deployments → Select previous deployment → Promote to Production
 ```
 
 **VPS:**
 ```bash
-# Simpan build sebelumnya
+# Save previous build
 cd /var/www/insight-frontend
 mv dist dist-backup
 mv dist-old dist
 sudo systemctl reload nginx
 ```
 
-### Rollback Backend
+### Backend Rollback
 
 **Platform (Vercel/Railway):**
 ```
 Dashboard → Deployments → Revert to previous version
 ```
 
-**VPS dengan PM2:**
+**VPS with PM2:**
 ```bash
 cd /var/www/iNsight
-git log --oneline  # Temukan commit hash
+git log --oneline  # Find commit hash
 git checkout <previous-commit-hash>
 cd insight-backend
 npm install
 pm2 restart insight-backend
 ```
 
-### Rollback Database
+### Database Rollback
 
-**⚠️ PERHATIAN: Rollback database berisiko!**
+**⚠️ WARNING: Database rollback is risky!**
 
 **Best Practice:**
-1. Selalu backup sebelum migrasi
-2. Test migrasi di staging dulu
-3. Gunakan migrasi yang dapat dibalik
+1. Always backup before migration
+2. Test migration in staging first
+3. Use reversible migrations
 
-**Backup sebelum deployment:**
+**Backup before deployment:**
 ```bash
-# Backup Supabase
+# Supabase backup
 # Dashboard → Database → Backups → Create backup
 
-# Backup manual
+# Manual backup
 pg_dump $SUPABASE_DB_URL > backup-$(date +%Y%m%d).sql
 ```
 
-**Restore dari backup:**
+**Restore from backup:**
 ```sql
--- Via Supabase Dashboard → Database → Restore
--- Atau manual:
+# Via Supabase Dashboard → Database → Restore
+# Or manually:
 psql $SUPABASE_DB_URL < backup-20251214.sql
 ```
 
 ---
 
-## 🎯 Checklist Deployment
 
-### Pra-Deployment
+## 🎯 Deployment Checklist
 
-- [ ] Kode diuji secara lokal
-- [ ] Semua environment variables dikonfigurasi
-- [ ] Migrasi database diuji
-- [ ] Security headers dikonfigurasi
-- [ ] CORS dikonfigurasi untuk domain produksi
-- [ ] Rate limiting diaktifkan
-- [ ] Error tracking di-setup (Sentry)
+### Pre-Deployment
 
-### Selama Deployment
+- [ ] Code tested locally
+- [ ] All environment variables configured
+- [ ] Database migration tested
+- [ ] Security headers configured
+- [ ] CORS configured for production domain
+- [ ] Rate limiting enabled
+- [ ] Error tracking set up (Sentry)
 
-- [ ] Backup database dibuat
-- [ ] Backend berhasil di-deploy
-- [ ] Frontend berhasil di-deploy
-- [ ] Environment variables diverifikasi
-- [ ] DNS dikonfigurasi (jika custom domain)
-- [ ] Sertifikat SSL aktif
+### During Deployment
 
-### Pasca-Deployment
+- [ ] Database backup created
+- [ ] Backend deployed successfully
+- [ ] Frontend deployed successfully
+- [ ] Environment variables verified
+- [ ] DNS configured (if using custom domain)
+- [ ] SSL certificate active
 
-- [ ] Smoke tests berhasil (test fitur utama)
-- [ ] Endpoint API merespons
-- [ ] Frontend load dengan benar
-- [ ] Koneksi database bekerja
-- [ ] Monitor logs untuk error
-- [ ] Pipeline RFM dijadwalkan
-- [ ] Template email di-seed
+### Post-Deployment
+
+- [ ] Smoke tests pass (main features)
+- [ ] API endpoints respond
+- [ ] Frontend loads correctly
+- [ ] Database connection works
+- [ ] Monitor logs for errors
+- [ ] RFM pipeline scheduled
+- [ ] Email templates seeded
 
 ---
 
-## 📞 Dukungan & Maintenance
 
-### Tugas Maintenance Rutin
+## 📞 Support & Maintenance
 
-**Harian:**
+### Routine Maintenance Tasks
+
+**Daily:**
 - Monitor error logs
-- Periksa uptime API
-- Review performa database
+- Check API uptime
+- Review database performance
 
-**Mingguan:**
-- Jalankan pipeline RFM
-- Periksa penggunaan disk space
+**Weekly:**
+- Run RFM pipeline
+- Check disk space usage
 - Review security logs
 
-**Bulanan:**
+**Monthly:**
 - Update dependencies
-- Rotasi API keys
-- Review backup database
-- Optimasi performa
+- Rotate API keys
+- Review database backups
+- Optimize performance
 
 ---
 
-**Status**: ✅ **Siap untuk Produksi**
-**Versi**: 1.0.0
-**Terakhir Diperbarui**: 14 Desember 2025
+**Status**: ✅ **Production Ready**
+**Version**: 1.0.0
+**Last Updated**: December 14, 2025
 
 ---
 
-_Panduan deployment untuk aplikasi full-stack modern dengan mempertimbangkan keamanan dan skalabilitas_
+_Deployment guide for a modern full-stack application with security and scalability in mind_
