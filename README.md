@@ -701,7 +701,7 @@ This project is created for educational purposes as part of Asah 2025 capstone p
 - **Program**: Asah 2025 Capstone Project
 - **Year**: 2025
 - **Repository**: [github.com/t-sofiachairani/iNsight](https://github.com/t-sofiachairani/iNsight)
-- - **Tech Stack**: React, Node.js, Python, PostgreSQL, Google Gemini AI
+- **Tech Stack**: React, Node.js, Python, PostgreSQL, Google Gemini AI
 - **Documentation**: Full documentation is available in `/docs`:
 
 ---
