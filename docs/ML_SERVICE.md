@@ -1,166 +1,167 @@
-# 🤖 Layanan ML - Segmentasi Pelanggan RFM
 
-> Pipeline Machine Learning untuk Segmentasi Pelanggan menggunakan K-Means Clustering
+# 🤖 ML Service - RFM Customer Segmentation
 
-**Versi**: 1.0.0
-**Terakhir Diperbarui**: 14 Desember 2025
-**Status**: ✅ Siap Produksi
+> Machine Learning Pipeline for Customer Segmentation using K-Means Clustering
+
+**Version**: 1.0.0
+**Last Updated**: December 14, 2025
+**Status**: ✅ Production Ready
 
 ---
 
-## 📑 Daftar Isi
+## 📑 Table of Contents
 
-1. [Ringkasan](#ringkasan)
-2. [Metodologi RFM](#metodologi-rfm)
+1. [Overview](#overview)
+2. [RFM Methodology](#rfm-methodology)
 3. [K-Means Clustering](#k-means-clustering)
-4. [Instalasi & Pengaturan](#instalasi--pengaturan)
-5. [Arsitektur Pipeline](#arsitektur-pipeline)
-6. [Definisi Segmen](#definisi-segmen)
-7. [Menjalankan Pipeline](#menjalankan-pipeline)
-8. [Output & Hasil](#output--hasil)
-9. [Metrik Performa](#metrik-performa)
+4. [Installation & Setup](#installation--setup)
+5. [Pipeline Architecture](#pipeline-architecture)
+6. [Segment Definitions](#segment-definitions)
+7. [Running the Pipeline](#running-the-pipeline)
+8. [Output & Results](#output--results)
+9. [Performance Metrics](#performance-metrics)
 10. [Troubleshooting](#troubleshooting)
 
 ---
 
-## 🎯 Ringkasan
+## 🎯 Overview
 
-Layanan ML adalah pipeline berbasis Python yang melakukan segmentasi pelanggan menggunakan **Analisis RFM** (Recency, Frequency, Monetary) dan algoritma **K-Means Clustering**.
+The ML Service is a Python-based pipeline that performs customer segmentation using **RFM Analysis** (Recency, Frequency, Monetary) and **K-Means Clustering** algorithm.
 
-### Fitur Utama
+### Key Features
 
-- ✅ **Kalkulasi RFM Otomatis** - Menghitung Recency, Frequency, Monetary per pelanggan
-- ✅ **K-Means Clustering** - Unsupervised learning untuk segmentasi otomatis
-- ✅ **4 Segmen Pelanggan** - Premium Loyalist, Rising Stars, Sleeping Regulars, Price-Sensitive One-Timers
-- ✅ **Pipeline Skalabel** - Batch processing untuk dataset besar
-- ✅ **Integrasi Database** - Koneksi langsung ke Supabase PostgreSQL
-- ✅ **Metrik Kualitas** - Silhouette Score untuk evaluasi kualitas cluster
+- ✅ **Automated RFM Calculation** - Computes Recency, Frequency, Monetary per customer
+- ✅ **K-Means Clustering** - Unsupervised learning for automatic segmentation
+- ✅ **4 Customer Segments** - Premium Loyalist, Rising Stars, Sleeping Regulars, Price-Sensitive One-Timers
+- ✅ **Scalable Pipeline** - Batch processing for large datasets
+- ✅ **Database Integration** - Direct connection to Supabase PostgreSQL
+- ✅ **Quality Metrics** - Silhouette Score for cluster quality evaluation
 
 ---
 
-## 📊 Metodologi RFM
+## 📊 RFM Methodology
 
-### Apa itu RFM?
+### What is RFM?
 
-RFM adalah framework segmentasi pelanggan berdasarkan 3 metrik:
+RFM is a customer segmentation framework based on 3 metrics:
 
-| Metrik | Deskripsi | Makna Bisnis |
+| Metric | Description | Business Meaning |
 |--------|-----------|--------------|
-| **R** - Recency | Hari sejak pembelian terakhir | Seberapa baru customer bertransaksi |
-| **F** - Frequency | Jumlah transaksi | Seberapa sering customer membeli |
-| **M** - Monetary | Total nilai pembelian | Seberapa banyak customer menghabiskan uang |
+| **R** - Recency | Days since last purchase | How recently did the customer transact |
+| **F** - Frequency | Number of transactions | How often does the customer buy |
+| **M** - Monetary | Total purchase value | How much does the customer spend |
 
-### Mengapa RFM?
+### Why RFM?
 
-- 🎯 **Framework yang Terbukti** - Standar industri untuk analitik pelanggan
-- 📈 **Kekuatan Prediktif** - Prediktor kuat untuk customer lifetime value
-- 💡 **Wawasan yang Dapat Ditindaklanjuti** - Langsung dapat digunakan untuk strategi marketing
-- 🚀 **Sederhana Namun Efektif** - Mudah dipahami, hasil yang powerful
+- 🎯 **Proven Framework** - Industry standard for customer analytics
+- 📈 **Predictive Power** - Strong predictor of customer lifetime value
+- 💡 **Actionable Insights** - Directly usable for marketing strategies
+- 🚀 **Simple Yet Effective** - Easy to understand, powerful results
 
-### Formula Kalkulasi RFM
+### RFM Calculation Formula
 
 ```python
-# Snapshot date (titik referensi)
-snapshot_date = max(transaction_date) + 1 hari
+# Snapshot date (reference point)
+snapshot_date = max(transaction_date) + 1 day
 
-# Untuk setiap pelanggan:
-Recency (R) = snapshot_date - last_purchase_date (dalam hari)
+# For each customer:
+Recency (R) = snapshot_date - last_purchase_date (in days)
 Frequency (F) = count(unique transaction_dates)
 Monetary (M) = sum(transaction_amounts)
 ```
 
-**Contoh:**
+**Example:**
 ```
-Pelanggan A:
-- Pembelian Terakhir: 2025-12-01
+Customer A:
+- Last Purchase: 2025-12-01
 - Snapshot Date: 2025-12-15
-- Recency = 14 hari
-- Frequency = 5 transaksi
-- Monetary = Rp 25.000.000
+- Recency = 14 days
+- Frequency = 5 transactions
+- Monetary = Rp 25,000,000
 ```
 
 ---
 
 ## 🔬 K-Means Clustering
 
-### Ringkasan Algoritma
+### Algorithm Overview
 
-K-Means adalah **algoritma unsupervised machine learning** yang mengelompokkan data points ke dalam K cluster berdasarkan similarity.
+K-Means is an **unsupervised machine learning algorithm** that groups data points into K clusters based on similarity.
 
-### Mengapa K-Means?
+### Why K-Means?
 
-- ✅ **Skalabel** - Efisien untuk dataset besar
-- ✅ **Dapat Diinterpretasi** - Mudah dijelaskan ke stakeholder bisnis
-- ✅ **Cepat** - Konvergensi yang cepat
-- ✅ **Cocok untuk RFM** - Bekerja dengan baik pada fitur numerik
+- ✅ **Scalable** - Efficient for large datasets
+- ✅ **Interpretable** - Easy to explain to business stakeholders
+- ✅ **Fast** - Quick convergence
+- ✅ **Suitable for RFM** - Works well with numerical features
 
-### Detail Implementasi
+### Implementation Details
 
 ```python
 from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
 
-# 1. Pemilihan Fitur
+# 1. Feature Selection
 X = rfm[['recency', 'frequency', 'monetary']]
 
-# 2. Transformasi Log (menangani skewness)
+# 2. Log Transformation (handles skewness)
 X_log = np.log1p(X)
 
-# 3. Standardisasi (skala fitur)
+# 3. Standardization (scale features)
 scaler = StandardScaler()
 X_scaled = scaler.fit_transform(X_log)
 
 # 4. K-Means Clustering
 kmeans = KMeans(
-    n_clusters=4,      # 4 segmen
-    random_state=42,   # reproduktibilitas
-    n_init=10         # 10 inisialisasi
+    n_clusters=4,      # 4 segments
+    random_state=42,   # reproducibility
+    n_init=10         # 10 initializations
 )
 labels = kmeans.fit_predict(X_scaled)
 ```
 
-### Langkah-langkah Pre-processing
+### Pre-processing Steps
 
-1. **Transformasi Log** (`np.log1p`)
-   - Menangani distribusi right-skewed (umum pada data transaksi)
-   - Mengurangi dampak outlier
-   - Membuat fitur lebih terdistribusi normal
+1. **Log Transformation** (`np.log1p`)
+   - Handles right-skewed distributions (common in transaction data)
+   - Reduces outlier impact
+   - Makes features more normally distributed
 
-2. **Standardisasi** (`StandardScaler`)
-   - Mengonversi fitur ke z-scores (mean=0, std=1)
-   - Memastikan bobot yang sama untuk semua fitur
-   - Diperlukan untuk algoritma berbasis jarak
+2. **Standardization** (`StandardScaler`)
+   - Converts features to z-scores (mean=0, std=1)
+   - Ensures equal weight for all features
+   - Required for distance-based algorithms
 
-### Metrik Kualitas Cluster
+### Cluster Quality Metric
 
-**Silhouette Score** - Mengukur seberapa baik cluster terpisah
+**Silhouette Score** - Measures how well clusters are separated
 
 ```python
 from sklearn.metrics import silhouette_score
 
 score = silhouette_score(X_scaled, labels)
-# Range: -1 sampai 1
-# > 0.5 = Clustering bagus
-# > 0.7 = Clustering kuat
+# Range: -1 to 1
+# > 0.5 = Good clustering
+# > 0.7 = Strong clustering
 ```
 
 ---
 
-## 🛠️ Instalasi & Pengaturan
+## 🛠️ Installation & Setup
 
-### Prasyarat
+### Prerequisites
 
-- **Python** 3.12 atau lebih tinggi
+- **Python** 3.12 or higher
 - **PostgreSQL** (via Supabase)
 - **pip** package manager
 
-### Langkah 1: Navigasi ke Direktori Layanan ML
+### Step 1: Navigate to ML Service Directory
 
 ```bash
 cd ml-service
 ```
 
-### Langkah 2: Buat Virtual Environment
+### Step 2: Create Virtual Environment
 
 **Windows:**
 ```bash
@@ -174,7 +175,7 @@ python3 -m venv venv
 source venv/bin/activate
 ```
 
-### Langkah 3: Install Dependencies
+### Step 3: Install Dependencies
 
 ```bash
 pip install -r requirements.txt
@@ -190,28 +191,28 @@ psycopg2-binary==2.9.9
 python-dotenv==1.0.1
 ```
 
-### Langkah 4: Konfigurasi Environment
+### Step 4: Configure Environment
 
-Buat file `.env`:
+Create `.env` file:
 
 ```env
 SUPABASE_DB_URL=postgresql://postgres:your-password@db.your-project.supabase.co:5432/postgres
 ```
 
-Dapatkan connection string dari:
+Get connection string from:
 - Supabase Dashboard → Project Settings → Database → Connection String
-- Gunakan mode "Transaction" pooler
+- Use "Transaction" pooler mode
 
 ---
 
-## 🏗️ Arsitektur Pipeline
+## 🏗️ Pipeline Architecture
 
-### Alur Data
+### Data Flow
 
 ```
 ┌─────────────────┐
 │  Supabase DB    │
-│  (Data Mentah)  │
+│  (Raw Data)     │
 └────────┬────────┘
          │
          ▼
@@ -222,36 +223,36 @@ Dapatkan connection string dari:
          │
          ▼
 ┌─────────────────┐
-│ Preprocessing   │  ← Pembersihan data, konversi tipe
+│ Preprocessing   │  ← Data cleaning, type conversion
 │                 │
 └────────┬────────┘
          │
          ▼
 ┌─────────────────┐
-│ Hitung RFM      │  ← Kalkulasi R, F, M per pelanggan
+│ Compute RFM     │  ← Calculate R, F, M per customer
 │                 │
 └────────┬────────┘
          │
          ▼
 ┌─────────────────┐
-│ K-Means         │  ← Transformasi log → Scale → Cluster
+│ K-Means         │  ← Log transform → Scale → Cluster
 │ Clustering      │
 └────────┬────────┘
          │
          ▼
 ┌─────────────────┐
-│ Label Segmen    │  ← Map cluster IDs ke nama segmen
+│ Label Segments  │  ← Map cluster IDs to segment names
 │                 │
 └────────┬────────┘
          │
          ▼
 ┌─────────────────┐
-│ Simpan ke DB    │  ← Batch insert ke rfm_features & segments
+│ Save to DB      │  ← Batch insert to rfm_features & segments
 │                 │
 └─────────────────┘
 ```
 
-### Detail Langkah Pipeline
+### Pipeline Step Details
 
 #### 1. **Load Data** (`load_base_dataframe`)
 
@@ -279,51 +280,51 @@ def load_base_dataframe() -> pd.DataFrame:
     return df
 ```
 
-**Output:** Pandas DataFrame dengan semua data transaksi
+**Output:** Pandas DataFrame with all transaction data
 
 #### 2. **Preprocessing** (`preprocess`)
 
-- Hapus duplikat
-- Konversi `transaction_date` ke datetime
-- Cast kolom kategorikal (product_name, brand, dll.)
-- Konversi kolom numerik (quantity, price, dll.)
-- Hapus baris invalid (tanggal null, jumlah negatif)
+- Remove duplicates
+- Convert `transaction_date` to datetime
+- Cast categorical columns (product_name, brand, etc.)
+- Convert numeric columns (quantity, price, etc.)
+- Remove invalid rows (null dates, negative amounts)
 
-#### 3. **Hitung RFM** (`compute_rfm`)
+#### 3. **Compute RFM** (`compute_rfm`)
 
 ```python
 def compute_rfm(df: pd.DataFrame) -> pd.DataFrame:
     snapshot_date = df['transaction_date'].max() + pd.Timedelta(days=1)
 
-    # Recency: hari sejak pembelian terakhir
+    # Recency: days since last purchase
     last_purchase = df.groupby('customer_id')['transaction_date'].max()
     recency = (snapshot_date - last_purchase).dt.days
 
-    # Frequency: tanggal transaksi unik
+    # Frequency: unique transaction dates
     frequency = df.groupby('customer_id')['transaction_date'].nunique()
 
-    # Monetary: total nilai pembelian
+    # Monetary: total purchase value
     monetary = df.groupby('customer_id')['total'].sum()
 
-    # Gabungkan ke dataframe RFM
+    # Combine into RFM dataframe
     rfm = pd.concat([recency, frequency, monetary], axis=1)
 
     return rfm
 ```
 
-**Output:** DataFrame dengan kolom: `customer_id`, `recency`, `frequency`, `monetary`
+**Output:** DataFrame with columns: `customer_id`, `recency`, `frequency`, `monetary`
 
 #### 4. **K-Means Clustering** (`run_kmeans`)
 
 ```python
 def run_kmeans(rfm: pd.DataFrame, n_clusters=4) -> pd.DataFrame:
-    # Ekstrak fitur RFM
+    # Extract RFM features
     X = rfm[['recency', 'frequency', 'monetary']]
 
-    # Transformasi log
+    # Log transformation
     X_log = np.log1p(X)
 
-    # Standardisasi
+    # Standardization
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X_log)
 
@@ -331,13 +332,13 @@ def run_kmeans(rfm: pd.DataFrame, n_clusters=4) -> pd.DataFrame:
     kmeans = KMeans(n_clusters=n_clusters, random_state=42, n_init=10)
     labels = kmeans.fit_predict(X_scaled)
 
-    # Assign cluster IDs (berbasis 1)
+    # Assign cluster IDs (1-based)
     rfm['cluster_id'] = labels + 1
 
-    # Map ke nama segmen
+    # Map to segment names
     rfm['segment_name'] = rfm['cluster_id'].apply(label_cluster)
 
-    # Kalkulasi metrik kualitas
+    # Calculate quality metric
     score = silhouette_score(X_scaled, labels)
     print(f"Silhouette Score: {score:.4f}")
 
@@ -346,18 +347,18 @@ def run_kmeans(rfm: pd.DataFrame, n_clusters=4) -> pd.DataFrame:
 
 **Output:** RFM DataFrame + `cluster_id` + `segment_name`
 
-#### 5. **Simpan Hasil** (`save_results_to_db`)
+#### 5. **Save Results** (`save_results_to_db`)
 
-Batch insert ke database:
-- Hapus data `rfm_features` yang ada
-- Insert hasil RFM baru (ukuran batch: 2000 baris)
-- Upsert definisi segmen ke tabel `segments`
+Batch insert to database:
+- Delete existing `rfm_features` data
+- Insert new RFM results (batch size: 2000 rows)
+- Upsert segment definitions to `segments` table
 
 ---
 
-## 🎯 Definisi Segmen
+## 🎯 Segment Definitions
 
-### Pemetaan Cluster
+### Cluster Mapping
 
 ```python
 def label_cluster(cluster_id: int) -> str:
@@ -369,108 +370,108 @@ def label_cluster(cluster_id: int) -> str:
     }.get(cluster_id, "Unknown")
 ```
 
-### Karakteristik Segmen
+### Segment Characteristics
 
-| Segmen | Cluster ID | Recency | Frequency | Monetary | Deskripsi |
+| Segment | Cluster ID | Recency | Frequency | Monetary | Description |
 |---------|------------|---------|-----------|----------|-----------|
-| **Premium Loyalist** | 4 | Rendah (baru-baru ini) | Tinggi | Tinggi | Pelanggan terbaik, pembelian bernilai tinggi yang sering |
-| **Rising Stars** | 2 | Rendah | Menengah | Menengah | Pelanggan yang berkembang, potensi tinggi |
-| **Sleeping Regulars** | 1 | Tinggi (lama) | Menengah | Menengah | Sebelumnya aktif, sekarang tidak aktif |
-| **Price-Sensitive One-Timers** | 3 | Tinggi | Rendah (1-2) | Rendah | Pembeli satu kali atau jarang |
+| **Premium Loyalist** | 4 | Low (recent) | High | High | Best customers, frequent high-value purchases |
+| **Rising Stars** | 2 | Low | Medium | Medium | Growing customers, high potential |
+| **Sleeping Regulars** | 1 | High (long ago) | Medium | Medium | Previously active, now inactive |
+| **Price-Sensitive One-Timers** | 3 | High | Low (1-2) | Low | One-time or infrequent buyers |
 
-### Pola RFM Tipikal
+### Typical RFM Patterns
 
 ```
 Premium Loyalist:
-  R: 10-50 hari
-  F: 5-20 transaksi
-  M: Rp 15.000.000 - Rp 50.000.000+
+  R: 10-50 days
+  F: 5-20 transactions
+  M: Rp 15,000,000 - Rp 50,000,000+
 
 Rising Stars:
-  R: 20-80 hari
-  F: 3-8 transaksi
-  M: Rp 8.000.000 - Rp 20.000.000
+  R: 20-80 days
+  F: 3-8 transactions
+  M: Rp 8,000,000 - Rp 20,000,000
 
 Sleeping Regulars:
-  R: 120-300 hari
-  F: 3-10 transaksi
-  M: Rp 5.000.000 - Rp 15.000.000
+  R: 120-300 days
+  F: 3-10 transactions
+  M: Rp 5,000,000 - Rp 15,000,000
 
 Price-Sensitive One-Timers:
-  R: 150-400 hari
-  F: 1-2 transaksi
-  M: Rp 2.000.000 - Rp 8.000.000
+  R: 150-400 days
+  F: 1-2 transactions
+  M: Rp 2,000,000 - Rp 8,000,000
 ```
 
 ---
 
-## 🚀 Menjalankan Pipeline
+## 🚀 Running the Pipeline
 
-### Panduan Cepat
+### Quick Start
 
 ```bash
-# Aktifkan virtual environment
+# Activate virtual environment
 cd ml-service
 source venv/bin/activate  # macOS/Linux
-# atau
+# or
 venv\Scripts\activate     # Windows
 
-# Jalankan pipeline
+# Run pipeline
 python rfm_pipeline.py
 ```
 
-### Output yang Diharapkan
+### Expected Output
 
 ```
 🔗 Connect to Supabase via Pooler
 URL = postgresql+psycopg2://postgres:***@db.xxx.supabase.co:5432/postgres
 
-Load data dari database...
-Total baris raw: 200,000
+Loading data from database...
+Total raw rows: 200,000
 
 Preprocessing...
-Total baris setelah cleaning: 199,847
+Total rows after cleaning: 199,847
 
 Snapshot date: 2025-12-15
-Hitung RFM...
-Jumlah pelanggan unik: 41,143
+Calculating RFM...
+Unique customers: 41,143
 
-Run K-Means...
+Running K-Means...
 Silhouette Score: 0.6823
 
 Saving results...
 DELETE FROM rfm_features...
-Insert ke rfm_features (bulk chunk)...
+Inserting to rfm_features (bulk chunk)...
    → batch 1/21 inserted
    → batch 2/21 inserted
    ...
    → batch 21/21 inserted
 rfm_features inserted: 41,143 rows
 
-Upsert ke segments...
+Upserting to segments...
 segments upserted
 
-RFM features & segments berhasil disimpan ke database.
-Pipeline selesai tanpa error!
+RFM features & segments successfully saved to database.
+Pipeline completed successfully!
 ```
 
-### Waktu Eksekusi
+### Execution Time
 
-| Ukuran Dataset | Waktu Eksekusi |
+| Dataset Size | Execution Time |
 |-------------|----------------|
-| 50.000 pelanggan | ~30 detik |
-| 100.000 pelanggan | ~1 menit |
-| 500.000 pelanggan | ~5 menit |
+| 50,000 customers | ~30 seconds |
+| 100,000 customers | ~1 minute |
+| 500,000 customers | ~5 minutes |
 
 ---
 
-## 📈 Output & Hasil
+## 📈 Output & Results
 
-### Tabel Database yang Diperbarui
+### Database Tables Updated
 
 #### 1. `rfm_features`
 
-Menyimpan skor RFM untuk setiap pelanggan:
+Stores RFM scores for each customer:
 
 ```sql
 SELECT * FROM rfm_features LIMIT 3;
@@ -484,7 +485,7 @@ SELECT * FROM rfm_features LIMIT 3;
 
 #### 2. `segments`
 
-Definisi segmen:
+Segment definitions:
 
 ```sql
 SELECT * FROM segments;
@@ -497,38 +498,38 @@ SELECT * FROM segments;
 | sleeping-regulars | Sleeping Regulars | Sleeping Regulars |
 | price-sensitive-one-timers | Price-Sensitive One-Timers | Price-Sensitive One-Timers |
 
-### Contoh Distribusi Segmen
+### Sample Segment Distribution
 
 ```
-Premium Loyalist:            239 pelanggan (0.58%)
-Rising Stars:              6.894 pelanggan (16.76%)
-Sleeping Regulars:        15.267 pelanggan (37.11%)
-Price-Sensitive One-Timers: 18.743 pelanggan (45.55%)
+Premium Loyalist:            239 customers (0.58%)
+Rising Stars:              6,894 customers (16.76%)
+Sleeping Regulars:        15,267 customers (37.11%)
+Price-Sensitive One-Timers: 18,743 customers (45.55%)
 ─────────────────────────────────────────────────
-Total:                    41.143 pelanggan (100%)
+Total:                    41,143 customers (100%)
 ```
 
 ---
 
-## 📊 Metrik Performa
+## 📊 Performance Metrics
 
-### Interpretasi Silhouette Score
+### Silhouette Score Interpretation
 
-| Range Score | Kualitas | Interpretasi |
+| Score Range | Quality | Interpretation |
 |------------|---------|--------------|
-| 0.71 - 1.0 | Sangat Baik | Cluster kuat dan terpisah dengan baik |
-| 0.51 - 0.70 | Bagus | Struktur yang wajar |
-| 0.26 - 0.50 | Lemah | Cluster yang tumpang tindih |
-| < 0.25 | Buruk | Tidak ada struktur yang substansial |
+| 0.71 - 1.0 | Excellent | Strong and well-separated clusters |
+| 0.51 - 0.70 | Good | Reasonable structure |
+| 0.26 - 0.50 | Weak | Overlapping clusters |
+| < 0.25 | Poor | No substantial structure |
 
-**Skor Tipikal untuk pipeline ini:** 0.65 - 0.75 (Bagus)
+**Typical score for this pipeline:** 0.65 - 0.75 (Good)
 
-### Mengapa Skor Ini?
+### Why This Score?
 
-- Perilaku pelanggan secara natural tumpang tindih
-- Beberapa pelanggan dalam transisi antar segmen
-- Fitur RFM memiliki korelasi natural
-- Skor > 0.5 dapat diterima untuk segmentasi bisnis
+- Customer behavior naturally overlaps
+- Some customers are in transition between segments
+- RFM features have natural correlations
+- Score > 0.5 is acceptable for business segmentation
 
 ---
 
@@ -536,58 +537,58 @@ Total:                    41.143 pelanggan (100%)
 
 ### Issue 1: `SUPABASE_DB_URL not found`
 
-**Penyebab:** File `.env` tidak ada
+**Cause:** `.env` file missing
 
-**Solusi:**
+**Solution:**
 ```bash
 cd ml-service
 cp .env.example .env
-# Edit .env dan tambahkan Supabase connection string Anda
+# Edit .env and add your Supabase connection string
 ```
 
 ### Issue 2: `ModuleNotFoundError: No module named 'pandas'`
 
-**Penyebab:** Dependencies tidak terinstall
+**Cause:** Dependencies not installed
 
-**Solusi:**
+**Solution:**
 ```bash
 pip install -r requirements.txt
 ```
 
 ### Issue 3: Database Connection Timeout
 
-**Penyebab:** Menggunakan Session Pooler alih-alih Transaction Pooler
+**Cause:** Using Session Pooler instead of Transaction Pooler
 
-**Solusi:**
-- Buka Supabase Dashboard → Database → Connection String
-- Pilih mode "Transaction" (port 5432)
-- Update `SUPABASE_DB_URL` di `.env`
+**Solution:**
+- Open Supabase Dashboard → Database → Connection String
+- Select "Transaction" mode (port 5432)
+- Update `SUPABASE_DB_URL` in `.env`
 
-### Issue 4: Silhouette Score Rendah (< 0.4)
+### Issue 4: Low Silhouette Score (< 0.4)
 
-**Penyebab & Solusi:**
+**Cause & Solutions:**
 
-1. **Variasi data tidak cukup**
-   - Pastikan basis pelanggan yang beragam (pola RFM yang berbeda)
-   - Perlu minimal ~1000 pelanggan untuk clustering yang baik
+1. **Insufficient data variance**
+   - Ensure diverse customer base (different RFM patterns)
+   - Need at least ~1000 customers for good clustering
 
-2. **Masalah skala fitur**
-   - Periksa transformasi log sudah diterapkan
-   - Verifikasi StandardScaler digunakan
+2. **Feature scaling issues**
+   - Check log transformation is applied
+   - Verify StandardScaler is used
 
-3. **Jumlah cluster yang salah**
-   - Coba n_clusters = 3 atau 5
-   - Gunakan metode elbow untuk menemukan K optimal
+3. **Wrong number of clusters**
+   - Try n_clusters = 3 or 5
+   - Use elbow method to find optimal K
 
-### Issue 5: Memory Error pada Dataset Besar
+### Issue 5: Memory Error on Large Dataset
 
-**Solusi:** Gunakan chunked processing
+**Solution:** Use chunked processing
 
 ```python
-# Modifikasi load_base_dataframe untuk menggunakan chunks
+# Modify load_base_dataframe to use chunks
 chunksize = 10000
 for chunk in pd.read_sql(query, engine, chunksize=chunksize):
-    # Proses setiap chunk
+    # Process each chunk
     pass
 ```
 
@@ -595,94 +596,94 @@ for chunk in pd.read_sql(query, engine, chunksize=chunksize):
 
 ## 📝 Best Practices
 
-### Kapan Harus Menjalankan Ulang Pipeline
+### When to Re-run Pipeline
 
-- **Mingguan:** Untuk bisnis aktif dengan transaksi yang sering
-- **Bulanan:** Untuk volume transaksi moderat
-- **Kuartalan:** Untuk bisnis musiman
+- **Weekly:** For active business with frequent transactions
+- **Monthly:** For moderate transaction volume
+- **Quarterly:** For seasonal business
 
-### Pemeriksaan Kualitas Data
+### Data Quality Checks
 
-Sebelum menjalankan pipeline:
+Before running pipeline:
 
 ```sql
--- Periksa tanggal transaksi yang hilang
+-- Check for missing transaction dates
 SELECT COUNT(*) FROM transactions WHERE transaction_date IS NULL;
 
--- Periksa jumlah negatif
+-- Check for negative amounts
 SELECT COUNT(*) FROM transactions WHERE total_amount < 0;
 
--- Periksa duplikat email pelanggan
+-- Check for duplicate customer emails
 SELECT email, COUNT(*) FROM customers GROUP BY email HAVING COUNT(*) > 1;
 ```
 
-### Optimasi Performa
+### Performance Optimization
 
-1. **Indeks Database:**
+1. **Database Indexes:**
    ```sql
    CREATE INDEX idx_transactions_customer ON transactions(customer_id);
    CREATE INDEX idx_transactions_date ON transactions(transaction_date);
    ```
 
-2. **Penyetelan Ukuran Batch:**
+2. **Batch Size Tuning:**
    ```python
-   chunk_size = 2000  # Sesuaikan berdasarkan memori
+   chunk_size = 2000  # Adjust based on memory
    ```
 
-3. **Pemrosesan Paralel:**
+3. **Parallel Processing:**
    ```python
-   # Gunakan n_jobs untuk KMeans
-   kmeans = KMeans(n_clusters=4, n_jobs=-1)  # Gunakan semua core CPU
+   # Use n_jobs for KMeans
+   kmeans = KMeans(n_clusters=4, n_jobs=-1)  # Use all CPU cores
    ```
 
 ---
 
-## 🔍 Topik Lanjutan
+## 🔍 Advanced Topics
 
-### Kustomisasi Segmen
+### Customizing Segments
 
-Untuk mengubah jumlah segmen:
+To change number of segments:
 
 ```python
-# Di rfm_pipeline.py, modifikasi panggilan run_kmeans:
-rfm = run_kmeans(rfm, n_clusters=5)  # 5 segmen alih-alih 4
+# In rfm_pipeline.py, modify run_kmeans call:
+rfm = run_kmeans(rfm, n_clusters=5)  # 5 segments instead of 4
 
-# Tambahkan pemetaan cluster baru:
+# Add new cluster mapping:
 def label_cluster(cluster_id: int) -> str:
     return {
         1: "Sleeping Regulars",
         2: "Rising Stars",
         3: "Price-Sensitive One-Timers",
         4: "Premium Loyalist",
-        5: "VIP Champions"  # Segmen baru
+        5: "VIP Champions"  # New segment
     }.get(cluster_id, "Unknown")
 ```
 
 ### Feature Engineering
 
-Tambahkan lebih banyak fitur untuk segmentasi yang lebih baik:
+Add more features for better segmentation:
 
 ```python
-# Nilai pesanan rata-rata
+# Average order value
 rfm['avg_order_value'] = rfm['monetary'] / rfm['frequency']
 
-# Hari per transaksi
+# Days per transaction
 rfm['days_per_transaction'] = rfm['recency'] / rfm['frequency']
 
-# Gunakan dalam clustering
+# Use in clustering
 X = rfm[['recency', 'frequency', 'monetary', 'avg_order_value', 'days_per_transaction']]
 ```
 
 ---
 
-## 📚 Referensi
+## 📚 References
 
-### Paper Akademik
+### Academic Papers
 
 - **K-Means Clustering:** MacQueen, J. (1967). "Some methods for classification and analysis of multivariate observations"
-- **Analisis RFM:** Hughes, A.M. (1994). "Strategic Database Marketing"
+- **RFM Analysis:** Hughes, A.M. (1994). "Strategic Database Marketing"
 
-### Dokumentasi Library
+### Library Documentation
 
 - **scikit-learn:** https://scikit-learn.org/stable/modules/clustering.html#k-means
 - **pandas:** https://pandas.pydata.org/docs/
@@ -690,30 +691,30 @@ X = rfm[['recency', 'frequency', 'monetary', 'avg_order_value', 'days_per_transa
 
 ---
 
-## 🎓 Ringkasan
+## 🎓 Summary
 
-**Layanan ML menggunakan:**
-- ✅ Analisis RFM untuk ekstraksi fitur
-- ✅ K-Means Clustering untuk segmentasi unsupervised
-- ✅ Silhouette Score untuk evaluasi kualitas
-- ✅ Batch processing untuk skalabilitas
+**The ML Service uses:**
+- ✅ RFM Analysis for feature extraction
+- ✅ K-Means Clustering for unsupervised segmentation
+- ✅ Silhouette Score for quality evaluation
+- ✅ Batch processing for scalability
 
 **Output:**
-- 4 segmen pelanggan dengan karakteristik berbeda
-- Skor RFM per pelanggan
-- Wawasan yang dapat ditindaklanjuti untuk strategi marketing
+- 4 customer segments with distinct characteristics
+- RFM scores per customer
+- Actionable insights for marketing strategies
 
-**Langkah Selanjutnya:**
-- Gunakan segmen dalam Email CMS untuk kampanye yang ditargetkan
-- Monitor migrasi segmen seiring waktu
-- Perbaiki segmen berdasarkan feedback bisnis
-
----
-
-**Status**: ✅ **Siap Produksi**
-**Versi**: 1.0.0
-**Terakhir Diperbarui**: 14 Desember 2025
+**Next Steps:**
+- Use segments in Email CMS for targeted campaigns
+- Monitor segment migration over time
+- Refine segments based on business feedback
 
 ---
 
-_Dibangun dengan ❤️ menggunakan Python, scikit-learn, dan best practices data science_
+**Status**: ✅ **Production Ready**
+**Version**: 1.0.0
+**Last Updated**: December 14, 2025
+
+---
+
+_Built with ❤️ using Python, scikit-learn, and data science best practices_
