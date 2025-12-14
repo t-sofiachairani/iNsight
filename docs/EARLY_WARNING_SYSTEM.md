@@ -1,61 +1,66 @@
-# ⚠️ Sistem Early Warning - Pencegahan Churn
 
-> Sistem retensi pelanggan proaktif untuk mengidentifikasi dan melibatkan pelanggan berisiko tinggi
+# ⚠️ Early Warning System - Churn Prevention
 
-**Versi**: 1.0.0
-**Terakhir Diperbarui**: 14 Desember 2025
-**Status**: ✅ Siap Produksi
+> Proactive customer retention system to identify and engage high-risk customers
+
+**Version**: 1.0.0
+**Last Updated**: December 14, 2025
+**Status**: ✅ Production Ready
 
 ---
 
-## 📑 Daftar Isi
 
-1. [Ringkasan](#ringkasan)
-2. [Cara Kerja](#cara-kerja)
-3. [Algoritma Penilaian Risiko](#algoritma-penilaian-risiko)
-4. [View Database](#view-database)
-5. [Endpoint API](#endpoint-api)
-6. [Antarmuka Frontend](#antarmuka-frontend)
-7. [Strategi Intervensi](#strategi-intervensi)
-8. [Studi Kasus](#studi-kasus)
-9. [Konfigurasi](#konfigurasi)
+## 📑 Table of Contents
+
+1. [Summary](#summary)
+2. [How It Works](#how-it-works)
+3. [Risk Scoring Algorithm](#risk-scoring-algorithm)
+4. [Database View](#database-view)
+5. [API Endpoints](#api-endpoints)
+6. [Frontend Interface](#frontend-interface)
+7. [Intervention Strategies](#intervention-strategies)
+8. [Case Studies](#case-studies)
+9. [Configuration](#configuration)
 10. [Best Practices](#best-practices)
 
 ---
 
-## 🎯 Ringkasan
 
-Sistem Early Warning adalah fitur **pencegahan churn proaktif** yang mengidentifikasi pelanggan berisiko tinggi churn (berhenti berbelanja) dan memungkinkan tim marketing untuk melakukan intervensi tepat waktu.
+## 🎯 Summary
 
-### Fitur Utama
+The Early Warning System is a **proactive churn prevention** feature that identifies customers at high risk of churn (stopping purchases) and enables the marketing team to intervene in a timely manner.
 
-- ✅ **Deteksi Risiko Otomatis** - Kalkulasi real-time dari skor risiko pelanggan
-- ✅ **Segmen yang Ditargetkan** - Fokus pada "Sleeping Regulars" dan "Price-Sensitive One-Timers"
-- ✅ **Intervensi Manual** - Kirim email langsung ke pelanggan berisiko
-- ✅ **Dukungan Paginasi** - Penanganan efisien untuk daftar pelanggan besar
-- ✅ **Filter per Segmen** - Lihat risiko per segmen pelanggan
-- ✅ **Kustomisasi Threshold** - Sesuaikan threshold risiko sesuai strategi
+### Key Features
 
-### Nilai Bisnis
+- ✅ **Automatic Risk Detection** - Real-time calculation of customer risk scores
+- ✅ **Targeted Segments** - Focus on "Sleeping Regulars" and "Price-Sensitive One-Timers"
+- ✅ **Manual Intervention** - Send direct emails to at-risk customers
+- ✅ **Pagination Support** - Efficient handling of large customer lists
+- ✅ **Segment Filtering** - View risk by customer segment
+- ✅ **Customizable Threshold** - Adjust risk threshold to match strategy
 
-| Metrik | Dampak |
+### Business Value
+
+| Metric | Impact |
 |--------|--------|
-| **Pengurangan Churn** | Potensi penurunan 15-25% |
-| **Customer Lifetime Value** | Peningkatan 20-30% melalui retensi |
-| **Tingkat Win-back** | 10-20% dari pelanggan tidur |
-| **ROI** | Rp 5 kembali untuk setiap Rp 1 yang dihabiskan untuk retensi |
+| **Churn Reduction** | Potential decrease of 15-25% |
+| **Customer Lifetime Value** | 20-30% increase through retention |
+| **Win-back Rate** | 10-20% of dormant customers |
+| **ROI** | Rp 5 returned for every Rp 1 spent on retention |
 
 ---
 
-## ⚙️ Cara Kerja
 
-### Arsitektur Sistem
+## ⚙️ How It Works
+
+### System Architecture
 
 ```
 ┌─────────────────┐
 │  RFM Features   │  ← Data dari Pipeline ML
 │  (Database)     │
 └────────┬────────┘
+
          │
          ▼
 ┌─────────────────┐
@@ -77,21 +82,23 @@ Sistem Early Warning adalah fitur **pencegahan churn proaktif** yang mengidentif
 └─────────────────┘
 ```
 
-### Alur Data
 
-1. **Pipeline RFM** berjalan (mingguan/bulanan) → Update tabel `rfm_features`
-2. **View Database** (`customer_risk_scores`) auto-kalkulasi skor risiko
-3. **Backend API** query view dengan filter (threshold, segmen, paginasi)
-4. **Frontend** menampilkan pelanggan berisiko tinggi dalam tabel yang dapat diurutkan
-5. **Aksi User** klik "Kirim Email" → Memicu email intervensi
+### Data Flow
+
+1. **RFM Pipeline** runs (weekly/monthly) → Updates `rfm_features` table
+2. **Database View** (`customer_risk_scores`) auto-calculates risk scores
+3. **Backend API** queries the view with filters (threshold, segment, pagination)
+4. **Frontend** displays high-risk customers in a sortable table
+5. **User Action** clicks "Send Email" → Triggers intervention email
 
 ---
 
-## 🧮 Algoritma Penilaian Risiko
+
+## 🧮 Risk Scoring Algorithm
 
 ### Formula
 
-Skor risiko dikalkulasi berdasarkan **Recency** dan **Frequency**:
+Risk score is calculated based on **Recency** and **Frequency**:
 
 ```sql
 risk_score = recency_score + frequency_score
@@ -112,40 +119,42 @@ DIMANA:
   END
 ```
 
-### Range Skor Risiko
 
-| Skor | Level | Deskripsi | Aksi yang Diperlukan |
+### Risk Score Range
+
+| Score | Level | Description | Required Action |
 |-------|-------|-------------|----------------|
-| **100-120** | 🔴 Kritis | Tidak aktif > 1 tahun, pembeli satu kali | Kampanye win-back mendesak |
-| **80-99** | 🟠 Tinggi | Tidak aktif 6+ bulan | Re-engagement agresif |
-| **60-79** | 🟡 Menengah | Tidak aktif 3+ bulan | Pengingat lembut |
-| **40-59** | 🟢 Rendah | Tidak aktif 1+ bulan | Monitor ketat |
-| **< 40** | ⚪ Minimal | Pelanggan aktif | Tidak perlu aksi |
+| **100-120** | 🔴 Critical | Inactive > 1 year, one-time buyer | Urgent win-back campaign |
+| **80-99** | 🟠 High | Inactive 6+ months | Aggressive re-engagement |
+| **60-79** | 🟡 Medium | Inactive 3+ months | Gentle reminder |
+| **40-59** | 🟢 Low | Inactive 1+ month | Close monitoring |
+| **< 40** | ⚪ Minimal | Active customer | No action needed |
 
-### Contoh Kalkulasi
 
-**Pelanggan A:**
+### Calculation Examples
+
+**Customer A:**
 ```
-Recency: 250 hari (6-12 bulan)
-Frequency: 1 pembelian
+Recency: 250 days (6-12 months)
+Frequency: 1 purchase
 → recency_score = 80
 → frequency_score = 20
-→ risk_score = 100 (Kritis)
+→ risk_score = 100 (Critical)
 ```
 
-**Pelanggan B:**
+**Customer B:**
 ```
-Recency: 95 hari (3 bulan)
-Frequency: 4 pembelian
+Recency: 95 days (3 months)
+Frequency: 4 purchases
 → recency_score = 60
 → frequency_score = 0
-→ risk_score = 60 (Menengah)
+→ risk_score = 60 (Medium)
 ```
 
-**Pelanggan C:**
+**Customer C:**
 ```
-Recency: 25 hari (aktif)
-Frequency: 2 pembelian
+Recency: 25 days (active)
+Frequency: 2 purchases
 → recency_score = 20
 → frequency_score = 10
 → risk_score = 30 (Minimal)
@@ -153,11 +162,12 @@ Frequency: 2 pembelian
 
 ---
 
-## 🗄️ View Database
 
-### Definisi View
+## 🗄️ Database View
 
-Sistem Early Warning menggunakan **PostgreSQL View** untuk kalkulasi risiko real-time:
+### View Definition
+
+The Early Warning System uses a **PostgreSQL View** for real-time risk calculation:
 
 ```sql
 CREATE OR REPLACE VIEW customer_risk_scores AS
@@ -190,42 +200,45 @@ WHERE r.segment_name IN ('Sleeping Regulars', 'Price-Sensitive One-Timers')
 ORDER BY risk_score DESC;
 ```
 
-### Mengapa Menggunakan View?
 
-- ✅ **Kalkulasi Real-time** - Tidak perlu menyimpan skor risiko secara terpisah
-- ✅ **Selalu Up-to-date** - Otomatis mencerminkan data RFM terbaru
-- ✅ **Tidak Ada Storage Tambahan** - Dihitung on-the-fly
-- ✅ **Mudah Dimodifikasi** - Ubah formula tanpa migrasi
-- ✅ **Optimasi Query** - PostgreSQL dapat mengoptimasi query view
+### Why Use a View?
 
-### Segmen yang Ditargetkan
+- ✅ **Real-time Calculation** - No need to store risk scores separately
+- ✅ **Always Up-to-date** - Automatically reflects latest RFM data
+- ✅ **No Additional Storage** - Calculated on-the-fly
+- ✅ **Easily Modified** - Change formula without migration
+- ✅ **Query Optimization** - PostgreSQL can optimize view queries
 
-Hanya mencakup pelanggan dari:
-- **Sleeping Regulars** - Sebelumnya aktif, sekarang tidak aktif
-- **Price-Sensitive One-Timers** - Pembeli satu kali, risiko churn tinggi
 
-**Mengapa mengecualikan segmen lain?**
-- Premium Loyalist: Risiko churn rendah, tidak perlu intervensi
-- Rising Stars: Aktif dan berkembang, sudah terlibat
+### Targeted Segments
+
+Only includes customers from:
+- **Sleeping Regulars** - Previously active, now inactive
+- **Price-Sensitive One-Timers** - One-time buyers, high churn risk
+
+**Why exclude other segments?**
+- Premium Loyalist: Low churn risk, no intervention needed
+- Rising Stars: Active and growing, already engaged
 
 ---
 
-## 🔌 Endpoint API
 
-### 1. Dapatkan Pelanggan Berisiko Tinggi
+## 🔌 API Endpoints
+
+### 1. Get High-Risk Customers
 
 **Endpoint:** `GET /api/early-warning`
 
 **Query Parameters:**
 
-| Parameter | Tipe | Default | Deskripsi |
+| Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `page` | integer | 1 | Nomor halaman (paginasi) |
-| `limit` | integer | 20 | Hasil per halaman |
-| `threshold` | integer | 50 | Skor risiko minimum untuk ditampilkan |
-| `segment` | string | null | Filter berdasarkan nama segmen |
+| `page` | integer | 1 | Page number (pagination) |
+| `limit` | integer | 20 | Results per page |
+| `threshold` | integer | 50 | Minimum risk score to display |
+| `segment` | string | null | Filter by segment name |
 
-**Contoh Request:**
+**Example Request:**
 
 ```bash
 GET /api/early-warning?page=1&limit=20&threshold=60&segment=Sleeping%20Regulars
@@ -268,7 +281,8 @@ GET /api/early-warning?page=1&limit=20&threshold=60&segment=Sleeping%20Regulars
 }
 ```
 
-**Response Error:**
+
+**Error Response:**
 
 ```json
 {
@@ -278,7 +292,8 @@ GET /api/early-warning?page=1&limit=20&threshold=60&segment=Sleeping%20Regulars
 }
 ```
 
-### 2. Kirim Intervensi Manual
+
+### 2. Send Manual Intervention
 
 **Endpoint:** `POST /api/early-warning/send`
 
@@ -290,6 +305,7 @@ GET /api/early-warning?page=1&limit=20&threshold=60&segment=Sleeping%20Regulars
   "email": "john@example.com"
 }
 ```
+
 
 **Response:**
 
@@ -307,7 +323,8 @@ GET /api/early-warning?page=1&limit=20&threshold=60&segment=Sleeping%20Regulars
 }
 ```
 
-**Response Error:**
+
+**Error Response:**
 
 ```json
 {
@@ -318,38 +335,42 @@ GET /api/early-warning?page=1&limit=20&threshold=60&segment=Sleeping%20Regulars
 
 ---
 
-## 🎨 Antarmuka Frontend
 
-### Komponen Halaman Early Warning
+## 🎨 Frontend Interface
 
-**Lokasi:** `insight-frontend/src/components/early-warning/EarlyWarningPage.jsx`
+### Early Warning Page Components
 
-#### 1. **Header Statistik**
+**Location:** `insight-frontend/src/components/early-warning/EarlyWarningPage.jsx`
 
-Menampilkan metrik ringkasan:
-- Total pelanggan berisiko
-- Skor risiko rata-rata
-- Distribusi per segmen
 
-#### 2. **Kontrol Filter**
+#### 1. **Statistics Header**
 
-- Slider threshold risiko (0-120)
-- Dropdown filter segmen
-- Selektor hasil per halaman
+Displays summary metrics:
+- Total high-risk customers
+- Average risk score
+- Distribution by segment
 
-#### 3. **Tabel Risiko**
 
-Kolom:
-- Nama Pelanggan
+#### 2. **Filter Controls**
+
+- Risk threshold slider (0-120)
+- Segment filter dropdown
+- Results per page selector
+
+
+#### 3. **Risk Table**
+
+Columns:
+- Customer Name
 - Email
-- Segmen
-- Recency (hari)
-- Frequency (jumlah)
+- Segment
+- Recency (days)
+- Frequency (count)
 - Monetary (Rp)
-- Skor Risiko (badge dengan warna)
-- Aksi (tombol Kirim Email)
+- Risk Score (colored badge)
+- Action (Send Email button)
 
-**Warna Badge Skor Risiko:**
+**Risk Score Badge Colors:**
 ```javascript
 const getRiskColor = (score) => {
   if (score >= 100) return 'bg-red-500';      // Kritis
@@ -360,60 +381,64 @@ const getRiskColor = (score) => {
 };
 ```
 
-#### 4. **Paginasi**
 
-- Tombol Previous/Next
-- Tampilan nomor halaman
-- Jumlah total hasil
+#### 4. **Pagination**
 
-### Alur Kerja Pengguna
+- Previous/Next buttons
+- Page number display
+- Total results count
+
+
+### User Workflow
 
 ```
-1. Buka halaman Early Warning
-   ↓
-2. Lihat pelanggan berisiko diurutkan berdasarkan risk_score DESC
-   ↓
-3. (Opsional) Terapkan filter:
-   - Sesuaikan slider threshold
-   - Pilih segmen spesifik
-   ↓
-4. Review detail pelanggan:
-   - Cek recency (hari sejak pembelian terakhir)
-   - Cek frequency (jumlah pembelian)
-   - Cek monetary (total pengeluaran)
-   ↓
-5. Klik "Kirim Email" untuk pelanggan prioritas tinggi
-   ↓
-6. Sistem:
-   - Mengambil data pelanggan
-   - Menemukan template email yang sesuai untuk segmen
-   - Log intervensi di database
-   - Tampilkan notifikasi sukses
-   ↓
-7. (Masa Depan) Kirim email aktual via SendGrid/Mailgun
+
+1. Open Early Warning page
+  ↓
+2. View high-risk customers sorted by risk_score DESC
+  ↓
+3. (Optional) Apply filters:
+  - Adjust threshold slider
+  - Select specific segment
+  ↓
+4. Review customer details:
+  - Check recency (days since last purchase)
+  - Check frequency (number of purchases)
+  - Check monetary (total spend)
+  ↓
+5. Click "Send Email" for high-priority customers
+  ↓
+6. System:
+  - Fetches customer data
+  - Finds appropriate email template for segment
+  - Logs intervention in database
+  - Shows success notification
+  ↓
+7. (Future) Send actual email via SendGrid/Mailgun
 ```
 
 ---
 
-## 💡 Strategi Intervensi
 
-### Berdasarkan Level Risiko
+## 💡 Intervention Strategies
 
-#### 🔴 Risiko Kritis (100-120)
+### By Risk Level
 
-**Karakteristik:**
-- Tidak aktif > 1 tahun
-- Pembeli satu kali
-- Total pengeluaran rendah
+#### 🔴 Critical Risk (100-120)
 
-**Strategi:**
-- **Win-back Agresif**
-- Diskon tinggi (20-30%)
-- Pesan mendesak ("Kami merindukanmu!")
-- Penawaran terbatas (7 hari)
-- Gratis ongkir
+**Characteristics:**
+- Inactive > 1 year
+- One-time buyer
+- Low total spend
 
-**Template Email:**
+**Strategy:**
+- **Aggressive Win-back**
+- High discount (20-30%)
+- Urgent message ("We miss you!")
+- Limited-time offer (7 days)
+- Free shipping
+
+**Email Template:**
 ```
 Subjek: Kami Merindukanmu! Diskon Eksklusif 30% - Waktu Terbatas
 
@@ -428,20 +453,20 @@ Penawaran berakhir dalam 7 hari. Jangan sampai terlewat!
 [Tombol Belanja Sekarang]
 ```
 
-#### 🟠 Risiko Tinggi (80-99)
+#### 🟠 High Risk (80-99)
 
-**Karakteristik:**
-- Tidak aktif 6+ bulan
-- 1-2 pembelian
-- Pengeluaran moderat
+**Characteristics:**
+- Inactive 6+ months
+- 1-2 purchases
+- Moderate spend
 
-**Strategi:**
-- **Kampanye Re-engagement**
-- Diskon moderat (15-20%)
-- Rekomendasi produk
-- Bukti sosial (produk baru, bestseller)
+**Strategy:**
+- **Re-engagement Campaign**
+- Moderate discount (15-20%)
+- Product recommendations
+- Social proof (new products, bestsellers)
 
-**Template Email:**
+**Email Template:**
 ```
 Subjek: Produk Baru yang Akan Kamu Sukai - Diskon 20% Di Dalam!
 
@@ -456,20 +481,20 @@ Lihat apa yang baru →
 [Tombol Jelajahi Produk]
 ```
 
-#### 🟡 Risiko Menengah (60-79)
+#### 🟡 Medium Risk (60-79)
 
-**Karakteristik:**
-- Tidak aktif 3+ bulan
-- 3-4 pembelian
-- Riwayat pembelian bagus
+**Characteristics:**
+- Inactive 3+ months
+- 3-4 purchases
+- Good purchase history
 
-**Strategi:**
-- **Pengingat Lembut**
-- Diskon kecil (10-15%)
-- Rekomendasi personal
-- Pengingat poin loyalitas
+**Strategy:**
+- **Gentle Reminder**
+- Small discount (10-15%)
+- Personal recommendations
+- Loyalty points reminder
 
-**Template Email:**
+**Email Template:**
 ```
 Subjek: Produk Favoritmu Kembali Tersedia!
 
@@ -484,39 +509,44 @@ Jangan lupa - kamu memiliki 500 poin loyalitas untuk ditukar!
 [Tombol Belanja Favorit]
 ```
 
-### Rekomendasi Waktu
 
-| Level Risiko | Frekuensi Kontak | Waktu Terbaik |
+### Timing Recommendations
+
+| Risk Level | Contact Frequency | Best Time |
 |-----------|------------------|-----------|
-| Kritis | Dua mingguan | Akhir pekan pagi |
-| Tinggi | Bulanan | Pertengahan minggu sore |
-| Menengah | Kuartalan | Akhir bulan |
-| Rendah | Monitor saja | - |
+| Critical | Bi-weekly | Weekend mornings |
+| High | Monthly | Midweek afternoons |
+| Medium | Quarterly | End of month |
+| Low | Monitor only | - |
 
 ---
 
-## 📊 Studi Kasus
 
-### Studi Kasus 1: Kampanye Retensi Mingguan
+## 📊 Case Studies
 
-**Tujuan:** Re-engage pelanggan tidur
+### Case Study 1: Weekly Retention Campaign
 
-**Alur Kerja:**
-1. Buka Sistem Early Warning setiap Senin
-2. Set threshold ke 80+ (risiko Tinggi & Kritis)
-3. Filter segmen: "Sleeping Regulars"
-4. Review 20 pelanggan teratas
-5. Kirim email win-back personal
-6. Lacak tingkat respons (buka, klik, pembelian)
 
-**Hasil yang Diharapkan:**
-- Tingkat buka email 10-15%
-- Konversi kembali aktif 2-5%
-- Nilai pesanan rata-rata: Rp 8.000.000
+**Goal:** Re-engage dormant customers
 
-### Studi Kasus 2: Aktivasi One-Timer
+**Workflow:**
+1. Open Early Warning System every Monday
+2. Set threshold to 80+ (High & Critical risk)
+3. Filter segment: "Sleeping Regulars"
+4. Review top 20 customers
+5. Send personal win-back emails
+6. Track response rates (open, click, purchase)
 
-**Tujuan:** Konversi pembeli satu kali menjadi pelanggan berulang
+**Expected Results:**
+- Email open rate 10-15%
+- Reactivation conversion 2-5%
+- Average order value: Rp 8,000,000
+
+
+### Case Study 2: One-Timer Activation
+
+
+**Goal:** Convert one-time buyers to repeat customers
 
 **Alur Kerja:**
 1. Filter segmen: "Price-Sensitive One-Timers"
@@ -530,9 +560,11 @@ Jangan lupa - kamu memiliki 500 poin loyalitas untuk ditukar!
 - Konversi pembelian kedua 5-10%
 - Pengurangan biaya akuisisi pelanggan
 
-### Studi Kasus 3: Perencanaan Kampanye Musiman
 
-**Tujuan:** Siapkan daftar target untuk promosi liburan
+### Case Study 3: Seasonal Campaign Planning
+
+
+**Goal:** Prepare target list for holiday promotions
 
 **Alur Kerja:**
 1. Ekspor pelanggan berisiko tinggi (threshold 70+)
@@ -545,11 +577,13 @@ Jangan lupa - kamu memiliki 500 poin loyalitas untuk ditukar!
 
 ---
 
-## ⚙️ Konfigurasi
 
-### Menyesuaikan Threshold Risiko
+## ⚙️ Configuration
 
-**Di View Database:**
+### Adjusting Risk Threshold
+
+
+**In Database View:**
 
 ```sql
 -- Modifikasi definisi view untuk mengubah threshold
@@ -563,7 +597,8 @@ SELECT
   END + ...
 ```
 
-**Di Frontend:**
+
+**In Frontend:**
 
 ```javascript
 // components/early-warning/EarlyWarningPage.jsx
@@ -579,9 +614,10 @@ const [threshold, setThreshold] = useState(50);  // Threshold default
 />
 ```
 
-### Menambahkan Faktor Risiko Baru
 
-**Contoh: Tambahkan risiko berbasis monetary**
+### Adding New Risk Factors
+
+**Example: Add monetary-based risk**
 
 ```sql
 CREATE OR REPLACE VIEW customer_risk_scores AS
@@ -598,34 +634,39 @@ SELECT
 
 ---
 
+
 ## 🎯 Best Practices
 
-### 1. Monitoring Reguler
+### 1. Regular Monitoring
 
 - ✅ Review dashboard Early Warning mingguan
 - ✅ Set up laporan otomatis (ekspor CSV)
 - ✅ Lacak tingkat keberhasilan intervensi
 - ✅ Sesuaikan threshold berdasarkan hasil
 
-### 2. Prioritisasi
+
+### 2. Prioritization
 
 Fokus pada:
 - **Nilai Monetary Tinggi** - Pelanggan yang menghabiskan banyak di masa lalu
 - **Ketidakaktifan Baru-baru Ini** - Tidur 3-6 bulan (masih bisa dijangkau)
 - **Pembelian Berganda** - Sleeping Regulars (lebih mudah di-re-engage)
 
-Hindari:
-- Pelanggan tidak aktif > 2 tahun (konversi rendah)
-- Pembeli satu kali dengan pengeluaran rendah (ROI rendah)
 
-### 3. Personalisasi
+Avoid:
+- Customers inactive > 2 years (low conversion)
+- One-time buyers with low spend (low ROI)
+
+
+### 3. Personalization
 
 - Gunakan nama pelanggan di email
 - Referensi pembelian terakhir atau produk favorit
 - Sesuaikan penawaran dengan karakteristik segmen
 - Uji berbagai subject line
 
-### 4. Testing & Optimasi
+
+### 4. Testing & Optimization
 
 - **A/B Test:**
   - Subject line
@@ -639,19 +680,22 @@ Hindari:
   - Tingkat konversi
   - Tingkat unsubscribe
 
-### 5. Pendekatan Multi-Channel
 
-Jangan hanya bergantung pada email:
-- SMS untuk pelanggan bernilai tinggi
-- Notifikasi push (jika ada aplikasi)
-- Iklan retargeting (Facebook, Google)
-- Pesan WhatsApp (dengan persetujuan)
+### 5. Multi-Channel Approach
+
+
+Don't rely on email only:
+- SMS for high-value customers
+- Push notifications (if app available)
+- Retargeting ads (Facebook, Google)
+- WhatsApp messages (with consent)
 
 ---
 
-## 📈 Metrik Sukses
 
-### KPI untuk Dilacak
+## 📈 Success Metrics
+
+### KPIs to Track
 
 | Metrik | Formula | Target |
 |--------|---------|--------|
@@ -661,7 +705,8 @@ Jangan hanya bergantung pada email:
 | **Tingkat Konversi** | (Pembelian / Dihubungi) × 100 | 3-5% |
 | **Pendapatan yang Dipulihkan** | Sum(pembelian dari yang diaktifkan kembali) | Lacak tren |
 
-### Dashboard Pelaporan (Peningkatan Masa Depan)
+
+### Reporting Dashboard (Future Improvement)
 
 ```
 ┌─────────────────────────────────────┐
@@ -676,9 +721,10 @@ Jangan hanya bergantung pada email:
 
 ---
 
-## 🚀 Peningkatan Masa Depan
 
-### Fitur yang Direncanakan
+## 🚀 Future Improvements
+
+### Planned Features
 
 1. **Kampanye Email Otomatis**
    - Jadwalkan kampanye berulang
@@ -709,16 +755,17 @@ Jangan hanya bergantung pada email:
 
 ---
 
+
 ## 📞 Troubleshooting
 
 ### Issue: Tidak ada pelanggan yang muncul di Early Warning
 
-**Penyebab yang Mungkin:**
-1. Pipeline RFM belum berjalan
-2. Threshold terlalu tinggi
-3. Tidak ada pelanggan di segmen target
+**Possible Causes:**
+1. RFM pipeline hasn't run
+2. Threshold too high
+3. No customers in target segment
 
-**Solusi:**
+**Solution:**
 ```sql
 -- Periksa apakah rfm_features punya data
 SELECT COUNT(*) FROM rfm_features
@@ -733,12 +780,12 @@ ORDER BY risk_score DESC;
 
 ### Issue: Pengiriman email gagal
 
-**Penyebab yang Mungkin:**
-1. Tidak ada template aktif untuk segmen
-2. Customer ID tidak valid
-3. Error koneksi database
+**Possible Causes:**
+1. No active template for segment
+2. Invalid customer ID
+3. Database connection error
 
-**Solusi:**
+**Solution:**
 ```bash
 # Periksa logs
 tail -f /var/log/insight-backend.log
@@ -749,10 +796,12 @@ curl http://localhost:4000/api/email/templates
 
 ---
 
-**Status**: ✅ **Siap Produksi**
-**Versi**: 1.0.0
-**Terakhir Diperbarui**: 14 Desember 2025
+
+**Status**: ✅ **Production Ready**
+**Version**: 1.0.0
+**Last Updated**: December 14, 2025
 
 ---
 
-_Retensi proaktif 5x lebih cost-effective daripada akuisisi pelanggan_
+
+_Proactive retention is 5x more cost-effective than customer acquisition_
