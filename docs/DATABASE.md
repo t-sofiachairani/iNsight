@@ -1,75 +1,78 @@
-# 🗄️ Dokumentasi Schema Database
+# 🗄️ Database Schema Documentation
 
-> Dokumentasi struktur dan relasi database lengkap untuk iNsight
+> Complete documentation of database structure and relationships for iNsight
 
 **Database:** PostgreSQL 15 (via Supabase)
-**Versi**: 1.0.0
-**Terakhir Diperbarui**: 14 Desember 2025
-**Status**: ✅ Siap Produksi
+**Version**: 1.0.0
+**Last Updated**: December 14, 2025
+**Status**: ✅ Production Ready
 
 ---
 
-## 📑 Daftar Isi
 
-1. [Ringkasan](#ringkasan)
-2. [Arsitektur Database](#arsitektur-database)
-3. [Tabel](#tabel)
+## 📑 Table of Contents
+
+1. [Summary](#summary)
+2. [Database Architecture](#database-architecture)
+3. [Tables](#tables)
 4. [Views](#views)
-5. [Relasi](#relasi)
-6. [Indeks](#indeks)
-7. [Query Contoh](#query-contoh)
-8. [Kamus Data](#kamus-data)
-9. [Panduan Migrasi](#panduan-migrasi)
+5. [Relationships](#relationships)
+6. [Indexes](#indexes)
+7. [Sample Queries](#sample-queries)
+8. [Data Dictionary](#data-dictionary)
+9. [Migration Guide](#migration-guide)
 10. [Best Practices](#best-practices)
 
 ---
 
-## 🎯 Ringkasan
 
-### Penyedia Database
+## 🎯 Summary
+
+### Database Provider
 
 **Supabase (PostgreSQL 15)**
-- PostgreSQL yang di-hosting di cloud
-- REST API bawaan
-- Subscriptions real-time
+- Cloud-hosted PostgreSQL
+- Built-in REST API
+- Real-time subscriptions
 - Row Level Security (RLS)
 - Connection pooling
 
-### Mode Koneksi
+### Connection Modes
 
-| Mode | Port | Kasus Penggunaan |
+| Mode | Port | Use Case |
 |------|------|----------|
-| **Transaction** | 5432 | Pipeline ML, Migrasi, SQL Langsung |
-| **Session** | 6543 | Koneksi long-running |
+| **Transaction** | 5432 | ML Pipeline, Migration, Direct SQL |
+| **Session** | 6543 | Long-running connections |
 
-### Ukuran Database
+### Database Size
 
-| Komponen | Jumlah | Total Rows |
+| Component | Count | Total Rows |
 |-----------|-------|-----------|
-| Tabel | 8 | 432.302+ |
-| Views | 1 | Dinamis |
-| Indeks | 8 | - |
-| Migrasi | 1 | - |
+| Tables | 8 | 432,302+ |
+| Views | 1 | Dynamic |
+| Indexes | 8 | - |
+| Migrations | 1 | - |
 
 ---
 
-## 🏗️ Arsitektur Database
+
+## 🏗️ Database Architecture
 
 ### Entity Relationship Diagram (ERD)
 
 ```
 ┌─────────────────┐
 │   customers     │
-│                 │
-│ PK customer_id  │◄────┐
-│    name         │     │
-│    email        │     │
-│    phone        │     │
-│    city         │     │
-└─────────────────┘     │
-         ▲              │
+
          │              │
-         │              │
+         └──────────────┤
+                        │
+┌────────────────────────────┐     │
+│ customer_risk_scores (VIEW)│     │
+│                            │     │
+│    customer_id             ├─────┘
+│    risk_score              │ (Calculated from rfm_features)
+└────────────────────────────┘
 ┌─────────────────┐     │
 │  transactions   │     │
 │                 │     │
@@ -159,11 +162,12 @@
 
 ---
 
-## 📊 Tabel
+
+## 📊 Tables
 
 ### 1. `customers`
 
-Tabel master untuk data pelanggan.
+Master table for customer data.
 
 ```sql
 CREATE TABLE customers (
@@ -177,19 +181,21 @@ CREATE TABLE customers (
 );
 ```
 
-**Kolom:**
 
-| Kolom | Tipe | Constraints | Deskripsi |
+**Columns:**
+
+| Column | Type | Constraints | Description |
 |--------|------|-------------|-------------|
-| `customer_id` | SERIAL | PRIMARY KEY | ID pelanggan auto-increment |
-| `customer_name` | VARCHAR(255) | NOT NULL | Nama lengkap pelanggan |
-| `email` | VARCHAR(255) | UNIQUE, NOT NULL | Alamat email (unik) |
-| `phone` | VARCHAR(50) | - | Nomor telepon |
-| `city` | VARCHAR(100) | - | Kota pelanggan |
-| `created_at` | TIMESTAMP | DEFAULT NOW() | Waktu pembuatan record |
-| `updated_at` | TIMESTAMP | DEFAULT NOW() | Waktu update terakhir |
+| `customer_id` | SERIAL | PRIMARY KEY | Auto-increment customer ID |
+| `customer_name` | VARCHAR(255) | NOT NULL | Full customer name |
+| `email` | VARCHAR(255) | UNIQUE, NOT NULL | Email address (unique) |
+| `phone` | VARCHAR(50) | - | Phone number |
+| `city` | VARCHAR(100) | - | Customer city |
+| `created_at` | TIMESTAMP | DEFAULT NOW() | Record creation time |
+| `updated_at` | TIMESTAMP | DEFAULT NOW() | Last update time |
 
-**Data Contoh:**
+
+**Sample Data:**
 
 ```sql
 customer_id | customer_name      | email                  | phone         | city
@@ -199,13 +205,15 @@ customer_id | customer_name      | email                  | phone         | city
 3           | Budi Santoso       | budi@example.com       | +62834567890  | Bandung
 ```
 
-**Total Rows:** ~50.000
+
+**Total Rows:** ~50,000
 
 ---
 
+
 ### 2. `transactions`
 
-Tabel riwayat transaksi.
+Transaction history table.
 
 ```sql
 CREATE TABLE transactions (
@@ -221,18 +229,20 @@ CREATE INDEX idx_transactions_customer ON transactions(customer_id);
 CREATE INDEX idx_transactions_date ON transactions(transaction_date);
 ```
 
-**Kolom:**
 
-| Kolom | Tipe | Constraints | Deskripsi |
+**Columns:**
+
+| Column | Type | Constraints | Description |
 |--------|------|-------------|-------------|
-| `transaction_id` | SERIAL | PRIMARY KEY | ID transaksi auto-increment |
-| `customer_id` | INTEGER | FK → customers, NOT NULL | Pelanggan yang bertransaksi |
-| `transaction_date` | DATE | NOT NULL | Tanggal transaksi |
-| `amount` | DECIMAL(15,2) | NOT NULL | Total nilai transaksi |
-| `product_category` | VARCHAR(100) | - | Kategori produk |
-| `created_at` | TIMESTAMP | DEFAULT NOW() | Waktu pembuatan record |
+| `transaction_id` | SERIAL | PRIMARY KEY | Auto-increment transaction ID |
+| `customer_id` | INTEGER | FK → customers, NOT NULL | Customer making the transaction |
+| `transaction_date` | DATE | NOT NULL | Transaction date |
+| `amount` | DECIMAL(15,2) | NOT NULL | Total transaction value |
+| `product_category` | VARCHAR(100) | - | Product category |
+| `created_at` | TIMESTAMP | DEFAULT NOW() | Record creation time |
 
-**Data Contoh:**
+
+**Sample Data:**
 
 ```sql
 transaction_id | customer_id | transaction_date | amount      | product_category
@@ -242,13 +252,15 @@ transaction_id | customer_id | transaction_date | amount      | product_category
 3              | 2           | 2025-11-28       | 18000000.00 | iPhone
 ```
 
-**Total Rows:** ~100.000
+
+**Total Rows:** ~100,000
 
 ---
 
+
 ### 3. `products`
 
-Tabel katalog produk.
+Product catalog table.
 
 ```sql
 CREATE TABLE products (
@@ -265,22 +277,24 @@ CREATE TABLE products (
 );
 ```
 
-**Kolom:**
 
-| Kolom | Tipe | Deskripsi |
+**Columns:**
+
+| Column | Type | Description |
 |--------|------|-------------|
-| `product_id` | SERIAL | Identifier unik produk |
-| `product_name` | VARCHAR(255) | Nama lengkap produk |
-| `brand` | VARCHAR(100) | Merek (mis., Apple) |
-| `category` | VARCHAR(100) | Kategori (mis., iPhone) |
-| `price` | DECIMAL(15,2) | Harga produk (Rp) |
-| `storage` | VARCHAR(50) | Kapasitas penyimpanan (128GB, 256GB, dll.) |
-| `color` | VARCHAR(50) | Warna produk |
-| `release_year` | INTEGER | Tahun peluncuran |
-| `years_since_release` | INTEGER | Tahun sejak peluncuran |
-| `sales_factor` | DECIMAL(5,2) | Faktor performa penjualan |
+| `product_id` | SERIAL | Unique product identifier |
+| `product_name` | VARCHAR(255) | Full product name |
+| `brand` | VARCHAR(100) | Brand (e.g., Apple) |
+| `category` | VARCHAR(100) | Category (e.g., iPhone) |
+| `price` | DECIMAL(15,2) | Product price (Rp) |
+| `storage` | VARCHAR(50) | Storage capacity (128GB, 256GB, etc.) |
+| `color` | VARCHAR(50) | Product color |
+| `release_year` | INTEGER | Release year |
+| `years_since_release` | INTEGER | Years since release |
+| `sales_factor` | DECIMAL(5,2) | Sales performance factor |
 
-**Data Contoh:**
+
+**Sample Data:**
 
 ```sql
 product_id | product_name             | brand | storage | color           | price
@@ -290,13 +304,15 @@ product_id | product_name             | brand | storage | color           | pric
 3          | iPhone 14                | Apple | 256GB   | Midnight        | 15999000
 ```
 
+
 **Total Rows:** 12
 
 ---
 
+
 ### 4. `transaction_details`
 
-Item baris untuk setiap transaksi.
+Line items for each transaction.
 
 ```sql
 CREATE TABLE transaction_details (
@@ -313,25 +329,28 @@ CREATE INDEX idx_transaction_details_transaction ON transaction_details(transact
 CREATE INDEX idx_transaction_details_product ON transaction_details(product_id);
 ```
 
-**Kolom:**
 
-| Kolom | Tipe | Deskripsi |
+**Columns:**
+
+| Column | Type | Description |
 |--------|------|-------------|
-| `detail_id` | SERIAL | ID baris detail |
+| `detail_id` | SERIAL | Detail row ID |
 | `transaction_id` | INTEGER | FK → transactions |
 | `product_id` | INTEGER | FK → products |
-| `quantity` | INTEGER | Kuantitas yang dibeli |
-| `unit_price` | DECIMAL(15,2) | Harga per unit |
-| `discount` | DECIMAL(15,2) | Jumlah diskon |
-| `total` | DECIMAL(15,2) | Total baris (qty × harga - diskon) |
+| `quantity` | INTEGER | Quantity purchased |
+| `unit_price` | DECIMAL(15,2) | Unit price |
+| `discount` | DECIMAL(15,2) | Discount amount |
+| `total` | DECIMAL(15,2) | Row total (qty × price - discount) |
 
-**Total Rows:** ~200.000
+
+**Total Rows:** ~200,000
 
 ---
 
+
 ### 5. `rfm_features`
 
-Hasil analisis RFM (diisi oleh pipeline ML).
+RFM analysis results (populated by ML pipeline).
 
 ```sql
 CREATE TABLE rfm_features (
@@ -348,19 +367,21 @@ CREATE INDEX idx_rfm_segment ON rfm_features(segment_name);
 CREATE INDEX idx_rfm_recency ON rfm_features(recency);
 ```
 
-**Kolom:**
 
-| Kolom | Tipe | Deskripsi |
+**Columns:**
+
+| Column | Type | Description |
 |--------|------|-------------|
 | `customer_id` | INTEGER | PK, FK → customers |
-| `recency` | INTEGER | Hari sejak pembelian terakhir |
-| `frequency` | INTEGER | Jumlah transaksi |
-| `monetary` | DECIMAL(15,2) | Total nilai pembelian (Rp) |
-| `last_purchase_date` | DATE | Tanggal pembelian terakhir |
-| `segment_name` | VARCHAR(100) | Segmen yang ditetapkan |
-| `updated_at` | TIMESTAMP | Waktu pipeline terakhir berjalan |
+| `recency` | INTEGER | Days since last purchase |
+| `frequency` | INTEGER | Number of transactions |
+| `monetary` | DECIMAL(15,2) | Total purchase value (Rp) |
+| `last_purchase_date` | DATE | Last purchase date |
+| `segment_name` | VARCHAR(100) | Assigned segment |
+| `updated_at` | TIMESTAMP | Last pipeline run time |
 
-**Data Contoh:**
+
+**Sample Data:**
 
 ```sql
 customer_id | recency | frequency | monetary    | segment_name
@@ -371,19 +392,21 @@ customer_id | recency | frequency | monetary    | segment_name
 4           | 45      | 3         | 9800000.00  | Rising Stars
 ```
 
-**Total Rows:** ~41.143 (pelanggan unik dengan transaksi)
 
-**Distribusi Segmen:**
-- Premium Loyalist: 239 (0,58%)
-- Rising Stars: 6.894 (16,76%)
-- Sleeping Regulars: 15.267 (37,11%)
-- Price-Sensitive One-Timers: 18.743 (45,55%)
+**Total Rows:** ~41,143 (unique customers with transactions)
+
+**Segment Distribution:**
+- Premium Loyalist: 239 (0.58%)
+- Rising Stars: 6,894 (16.76%)
+- Sleeping Regulars: 15,267 (37.11%)
+- Price-Sensitive One-Timers: 18,743 (45.55%)
 
 ---
 
+
 ### 6. `segments`
 
-Definisi segmen.
+Segment definitions.
 
 ```sql
 CREATE TABLE segments (
@@ -394,16 +417,18 @@ CREATE TABLE segments (
 );
 ```
 
-**Kolom:**
 
-| Kolom | Tipe | Deskripsi |
+**Columns:**
+
+| Column | Type | Description |
 |--------|------|-------------|
-| `segment_id` | VARCHAR(50) | Identifier unik segmen (kebab-case) |
-| `segment_name` | VARCHAR(100) | Nama tampilan |
-| `description` | TEXT | Deskripsi segmen |
-| `created_at` | TIMESTAMP | Waktu pembuatan |
+| `segment_id` | VARCHAR(50) | Unique segment identifier (kebab-case) |
+| `segment_name` | VARCHAR(100) | Display name |
+| `description` | TEXT | Segment description |
+| `created_at` | TIMESTAMP | Creation time |
 
-**Data Contoh:**
+
+**Sample Data:**
 
 ```sql
 segment_id                    | segment_name                | description
@@ -414,13 +439,15 @@ sleeping-regulars             | Sleeping Regulars           | Sleeping Regulars
 price-sensitive-one-timers    | Price-Sensitive One-Timers  | Price-Sensitive One-Timers
 ```
 
+
 **Total Rows:** 4
 
 ---
 
+
 ### 7. `email_templates`
 
-Penyimpanan template email.
+Email template storage.
 
 ```sql
 CREATE TABLE email_templates (
@@ -440,29 +467,32 @@ CREATE INDEX idx_email_templates_segment ON email_templates(segment_id);
 CREATE INDEX idx_email_templates_status ON email_templates(status);
 ```
 
-**Kolom:**
 
-| Kolom | Tipe | Deskripsi |
+**Columns:**
+
+| Column | Type | Description |
 |--------|------|-------------|
-| `template_id` | VARCHAR(50) | ID template unik (format: template_timestamp) |
-| `template_name` | VARCHAR(255) | Nama tampilan template |
-| `subject` | VARCHAR(500) | Subject line email (mendukung variabel) |
-| `body` | TEXT | Konten body email (mendukung variabel) |
-| `segment_id` | VARCHAR(50) | Segmen target (nullable) |
+| `template_id` | VARCHAR(50) | Unique template ID (format: template_timestamp) |
+| `template_name` | VARCHAR(255) | Template display name |
+| `subject` | VARCHAR(500) | Email subject line (supports variables) |
+| `body` | TEXT | Email body content (supports variables) |
+| `segment_id` | VARCHAR(50) | Target segment (nullable) |
 | `status` | VARCHAR(20) | draft, active, archived |
-| `created_at` | TIMESTAMP | Waktu pembuatan |
-| `updated_at` | TIMESTAMP | Waktu update terakhir |
-| `created_by` | VARCHAR(100) | Pembuat (user/system) |
-| `tags` | TEXT[] | Array tags untuk kategorisasi |
+| `created_at` | TIMESTAMP | Creation time |
+| `updated_at` | TIMESTAMP | Last update time |
+| `created_by` | VARCHAR(100) | Creator (user/system) |
+| `tags` | TEXT[] | Array of tags for categorization |
 
-**Variabel yang Didukung:**
+
+**Supported Variables:**
 - `{customer_name}`
 - `{last_purchase}`
 - `{favorite_product}`
 - `{discount_code}`
 - `{segment_name}`
 
-**Data Contoh:**
+
+**Sample Data:**
 
 ```sql
 template_id           | template_name                | subject                                    | segment_id
@@ -471,13 +501,15 @@ template_1765250228259| Win-back Sleeping Regulars   | We Miss You! Come Back wi
 template_1765250228770| Activate Price-Sensitive     | Exclusive Deal Just For You - Limited Time! | price-sensitive-one-timers
 ```
 
-**Total Rows:** 4+ (dibuat user)
+
+**Total Rows:** 4+ (user-created)
 
 ---
 
+
 ### 8. `email_campaigns`
 
-Pelacakan dan metrik kampanye.
+Campaign tracking and metrics.
 
 ```sql
 CREATE TABLE email_campaigns (
@@ -500,25 +532,27 @@ CREATE INDEX idx_email_campaigns_status ON email_campaigns(status);
 CREATE INDEX idx_email_campaigns_segment ON email_campaigns(segment_id);
 ```
 
-**Kolom:**
 
-| Kolom | Tipe | Deskripsi |
+**Columns:**
+
+| Column | Type | Description |
 |--------|------|-------------|
-| `campaign_id` | SERIAL | ID kampanye auto-increment |
-| `campaign_name` | VARCHAR(255) | Nama kampanye |
+| `campaign_id` | SERIAL | Auto-increment campaign ID |
+| `campaign_name` | VARCHAR(255) | Campaign name |
 | `template_id` | VARCHAR(50) | FK → email_templates |
-| `segment_id` | VARCHAR(50) | Segmen target |
+| `segment_id` | VARCHAR(50) | Target segment |
 | `status` | VARCHAR(50) | draft, scheduled, sending, sent, failed |
-| `scheduled_at` | TIMESTAMP | Waktu jadwal kirim |
-| `sent_at` | TIMESTAMP | Waktu kirim aktual |
-| `total_recipients` | INTEGER | Total pelanggan target |
-| `total_sent` | INTEGER | Berhasil terkirim |
-| `total_opened` | INTEGER | Email yang dibuka |
-| `total_clicked` | INTEGER | Klik link |
-| `created_at` | TIMESTAMP | Waktu pembuatan |
-| `updated_at` | TIMESTAMP | Waktu update terakhir |
+| `scheduled_at` | TIMESTAMP | Scheduled send time |
+| `sent_at` | TIMESTAMP | Actual send time |
+| `total_recipients` | INTEGER | Total target customers |
+| `total_sent` | INTEGER | Successfully sent |
+| `total_opened` | INTEGER | Emails opened |
+| `total_clicked` | INTEGER | Link clicks |
+| `created_at` | TIMESTAMP | Creation time |
+| `updated_at` | TIMESTAMP | Last update time |
 
-**Kalkulasi Metrik:**
+
+**Metric Calculations:**
 ```sql
 open_rate = (total_opened / total_sent) * 100
 click_rate = (total_clicked / total_opened) * 100
@@ -527,11 +561,12 @@ conversion_rate = (total_clicked / total_sent) * 100
 
 ---
 
+
 ## 👁️ Views
 
 ### 1. `customer_risk_scores`
 
-View kalkulasi risiko real-time untuk Sistem Early Warning.
+Real-time risk calculation view for Early Warning System.
 
 ```sql
 CREATE OR REPLACE VIEW customer_risk_scores AS
@@ -564,7 +599,8 @@ WHERE r.segment_name IN ('Sleeping Regulars', 'Price-Sensitive One-Timers')
 ORDER BY risk_score DESC;
 ```
 
-**Penggunaan:**
+
+**Usage:**
 ```sql
 -- Dapatkan semua pelanggan berisiko tinggi (risk_score >= 80)
 SELECT * FROM customer_risk_scores
@@ -577,17 +613,19 @@ WHERE risk_score >= 100
 ORDER BY monetary DESC;
 ```
 
-**Manfaat:**
-- Kalkulasi real-time (tidak ada data basi)
-- Tidak perlu storage tambahan
-- Mudah dimodifikasi formula risiko
-- PostgreSQL mengoptimasi query view
+
+**Benefits:**
+- Real-time calculation (no stale data)
+- No additional storage needed
+- Easy to modify risk formula
+- PostgreSQL optimizes view queries
 
 ---
 
-## 🔗 Relasi
 
-### Relasi Utama
+## 🔗 Relationships
+
+### Main Relationships
 
 ```
 customers (1) ─── (N) transactions
@@ -598,7 +636,8 @@ segments (1) ─── (N) email_templates
 email_templates (1) ─── (N) email_campaigns
 ```
 
-### Constraint Foreign Key
+
+### Foreign Key Constraints
 
 ```sql
 -- Transactions
@@ -635,16 +674,18 @@ ALTER TABLE email_campaigns
   ON DELETE SET NULL;
 ```
 
-**Perilaku Cascade:**
-- Hapus pelanggan → cascade ke transactions, rfm_features
-- Hapus transaksi → cascade ke transaction_details
-- Hapus template → set campaign.template_id ke NULL (menjaga riwayat kampanye)
+
+**Cascade Behavior:**
+- Deleting a customer → cascades to transactions, rfm_features
+- Deleting a transaction → cascades to transaction_details
+- Deleting a template → sets campaign.template_id to NULL (preserves campaign history)
 
 ---
 
-## 📇 Indeks
 
-### Indeks yang Ada
+## 📇 Indexes
+
+### Existing Indexes
 
 ```sql
 -- Transactions
@@ -668,7 +709,8 @@ CREATE INDEX idx_email_campaigns_status ON email_campaigns(status);
 CREATE INDEX idx_email_campaigns_segment ON email_campaigns(segment_id);
 ```
 
-### Penggunaan Indeks
+
+### Index Usage
 
 | Indeks | Tujuan | Peningkatan Query |
 |-------|---------|------------------|
@@ -679,9 +721,10 @@ CREATE INDEX idx_email_campaigns_segment ON email_campaigns(segment_id);
 
 ---
 
-## 🔍 Query Contoh
 
-### Analitik Pelanggan
+## 🔍 Sample Queries
+
+### Customer Analytics
 
 **1. Dapatkan riwayat pembelian pelanggan:**
 ```sql
@@ -730,7 +773,8 @@ GROUP BY c.customer_id, c.customer_name
 ORDER BY total_revenue DESC;
 ```
 
-### Analitik Produk
+
+### Product Analytics
 
 **4. Produk terlaris:**
 ```sql
@@ -763,7 +807,8 @@ GROUP BY p.product_name, r.segment_name
 ORDER BY revenue DESC;
 ```
 
-### Analitik Segmen
+
+### Segment Analytics
 
 **6. Statistik ringkasan segmen:**
 ```sql
@@ -800,6 +845,7 @@ GROUP BY previous_segment, segment_name
 ORDER BY migration_count DESC;
 ```
 
+
 ### Early Warning
 
 **8. Pelanggan berisiko churn:**
@@ -835,7 +881,8 @@ WHERE r.segment_name = 'Sleeping Regulars'
 ORDER BY r.monetary DESC;
 ```
 
-### Performa Kampanye
+
+### Campaign Performance
 
 **10. Metrik kampanye email:**
 ```sql
@@ -856,9 +903,10 @@ ORDER BY ctr DESC;
 
 ---
 
-## 📚 Kamus Data
 
-### Konvensi Penamaan
+## 📚 Data Dictionary
+
+### Naming Conventions
 
 | Entitas | Konvensi | Contoh |
 |--------|-----------|---------|
@@ -869,7 +917,8 @@ ORDER BY ctr DESC;
 | Indeks | `idx_table_column` | `idx_transactions_customer` |
 | Views | descriptive_name | `customer_risk_scores` |
 
-### Referensi Tipe Data
+
+### Data Type Reference
 
 | Tipe PostgreSQL | Kasus Penggunaan | Contoh |
 |----------------|----------|---------|
@@ -884,11 +933,12 @@ ORDER BY ctr DESC;
 
 ---
 
-## 🚀 Panduan Migrasi
 
-### Menjalankan Migrasi
+## 🚀 Migration Guide
 
-**Otomatis (saat server start):**
+### Running Migrations
+
+**Automatic (on server start):**
 ```bash
 cd insight-backend
 npm start
@@ -902,9 +952,12 @@ npm start
 -- Eksekusi
 ```
 
-### Membuat Migrasi Baru
 
-**Penamaan file:** `002_add_new_feature.sql`
+### Creating a New Migration
+
+
+**File naming:** `002_add_new_feature.sql`
+
 
 **Template:**
 ```sql
@@ -923,7 +976,8 @@ VALUES ('002_add_customer_preferences')
 ON CONFLICT (migration_name) DO NOTHING;
 ```
 
-### Strategi Rollback
+
+### Rollback Strategy
 
 ```sql
 -- Rollback manual dengan membalikkan perubahan
@@ -939,21 +993,24 @@ WHERE migration_name = '002_add_customer_preferences';
 
 ## ✅ Best Practices
 
-### 1. Optimasi Query
 
-**LAKUKAN:**
-- ✅ Gunakan indeks untuk kolom yang sering di-query
-- ✅ Batasi result sets dengan LIMIT
-- ✅ Gunakan prepared statements (cegah SQL injection)
-- ✅ Analisis rencana query dengan EXPLAIN
+### 1. Query Optimization
 
-**JANGAN:**
-- ❌ SELECT * (tentukan kolom yang dibutuhkan)
-- ❌ Query N+1 (gunakan JOIN sebagai gantinya)
-- ❌ WHERE clause yang hilang pada tabel besar
-- ❌ Konkatenasi string untuk query dinamis
 
-**Contoh:**
+**DO:**
+- ✅ Use indexes for frequently queried columns
+- ✅ Limit result sets with LIMIT
+- ✅ Use prepared statements (prevent SQL injection)
+- ✅ Analyze query plans with EXPLAIN
+
+**DON'T:**
+- ❌ SELECT * (specify needed columns)
+- ❌ N+1 queries (use JOIN instead)
+- ❌ Missing WHERE clause on large tables
+- ❌ String concatenation for dynamic queries
+
+
+**Example:**
 ```sql
 -- BURUK: Masalah query N+1
 SELECT * FROM customers;
@@ -970,40 +1027,46 @@ LEFT JOIN transactions t ON t.customer_id = c.customer_id
 WHERE c.customer_id IN (1, 2, 3);
 ```
 
-### 2. Integritas Data
 
-- Selalu gunakan constraint foreign key
-- Gunakan NOT NULL di mana sesuai
-- Set aturan CASCADE yang tepat
-- Validasi data di level aplikasi juga
+### 2. Data Integrity
 
-### 3. Performa
+- Always use foreign key constraints
+- Use NOT NULL where appropriate
+- Set proper CASCADE rules
+- Validate data at the application level too
 
-- Buat indeks pada kolom FK
-- Gunakan connection pooling (mode Transaction Supabase)
-- Monitor query yang lambat
-- Arsipkan data lama secara berkala
 
-### 4. Keamanan
+### 3. Performance
 
-- Jangan pernah simpan password plain text
-- Gunakan parameterized queries
-- Aktifkan Row Level Security (RLS) jika diperlukan
-- Batasi permission user database
+- Create indexes on FK columns
+- Use connection pooling (Supabase Transaction mode)
+- Monitor slow queries
+- Archive old data regularly
+
+
+### 4. Security
+
+- Never store plain text passwords
+- Use parameterized queries
+- Enable Row Level Security (RLS) if needed
+- Limit database user permissions
+
 
 ### 5. Backup & Recovery
 
-- Aktifkan backup otomatis (Supabase)
-- Test prosedur restoration
-- Simpan riwayat migrasi
-- Dokumentasikan perubahan schema
+- Enable automatic backups (Supabase)
+- Test restoration procedures
+- Keep migration history
+- Document schema changes
 
 ---
 
-**Status**: ✅ **Lengkap & Siap Produksi**
-**Versi**: 1.0.0
-**Terakhir Diperbarui**: 14 Desember 2025
+
+**Status**: ✅ **Complete & Production Ready**
+**Version**: 1.0.0
+**Last Updated**: December 14, 2025
 
 ---
 
-_Database yang terstruktur dengan baik adalah fondasi dari aplikasi yang skalabel_
+
+_A well-structured database is the foundation of a scalable application_
