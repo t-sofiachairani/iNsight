@@ -23,8 +23,6 @@ export const SegmentList = ({
       <div className="space-y-3">
         {segments.map((segment) => {
           const color = SEGMENT_COLORS[segment.name] || "#CBD5F5";
-          const description =
-            segment.description || SEGMENT_TAGLINES[segment.name] || "";
 
           const isActive = selectedSegmentId === segment.id;
 
@@ -55,15 +53,6 @@ export const SegmentList = ({
                   >
                     {segment.name}
                   </p>
-                  {/* {description && (
-                    <p
-                      className={`text-xs mt-0.5 ${
-                        isActive ? "text-slate-200" : "text-slate-500"
-                      }`}
-                    >
-                      {description}
-                    </p>
-                  )} */}
                 </div>
               </div>
 

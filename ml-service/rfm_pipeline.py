@@ -29,7 +29,7 @@ def build_engine():
     if db_url.startswith("postgresql://") and "+psycopg2" not in db_url:
         db_url = db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
 
-    print("🔗 Connect to Supabase via Pooler")
+    print("Connect to Supabase via Pooler")
     print(f"URL = {db_url}")
 
     return create_engine(db_url)
@@ -47,7 +47,7 @@ def load_base_dataframe() -> pd.DataFrame:
         t.transaction_id,
         t.customer_id,
         t.transaction_date,
-        t.total_amount,
+        t.total_amount as to,
         t.payment_method,
         t.shipping_method,
         t.delivery_time,
@@ -237,36 +237,41 @@ def save_results_to_db(rfm: pd.DataFrame):
         for i in range(0, total, chunk_size):
             batch = rfm_records[i : i + chunk_size]
             conn.execute(insert_rfm_sql, batch)
-            print(f"   → batch {i // chunk_size + 1}/{num_batches} inserted")
+            print(f"   -> batch {i // chunk_size + 1}/{num_batches} inserted")
 
         print(f"rfm_features inserted: {total} rows")
 
         # 3) Upsert 4 segmen ke tabel segments
         print("Upsert ke segments...")
-        segments = [
-            ("premium-loyalist", "Premium Loyalist"),
-            ("rising-stars", "Rising Stars"),
-            ("sleeping-regulars", "Sleeping Regulars"),
-            ("price-sensitive-one-timers", "Price-Sensitive One-Timers"),
-        ]
-
-        insert_segment_sql = text(
-            """
-            INSERT INTO segments (segment_id, segment_name, description)
-            VALUES (:segment_id, :segment_name, :description)
+        insert_segment_sql = text("""
+            INSERT INTO segments (segment_id, segment_name, description, created_at)
+            VALUES (:segment_id, :segment_name, :description, NOW())
             ON CONFLICT (segment_id) DO UPDATE
             SET segment_name = EXCLUDED.segment_name,
                 description = EXCLUDED.description;
-            """
-        )
+            """)
 
         seg_records = [
             {
-                "segment_id": seg_id,
-                "segment_name": seg_name,
-                "description": seg_name,
-            }
-            for seg_id, seg_name in segments
+                "segment_id": "premium-loyalist",
+                "segment_name": "Premium Loyalist",
+                "description": "Premium Loyalist",
+            },
+            {
+                "segment_id": "rising-stars",
+                "segment_name": "Rising Stars",
+                "description": "Rising Stars",
+            },
+            {
+                "segment_id": "sleeping-regulars",
+                "segment_name": "Sleeping Regulars",
+                "description": "Sleeping Regulars",
+            },
+            {
+                "segment_id": "price-sensitive-one-timers",
+                "segment_name": "Price-Sensitive One-Timers",
+                "description": "Price-Sensitive One-Timers",
+            },
         ]
         conn.execute(insert_segment_sql, seg_records)
         print("segments upserted")

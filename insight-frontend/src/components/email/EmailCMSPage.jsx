@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Plus, Settings, Eye, Send, Save, Sparkles, Loader2, Trash2, X, CheckCircle, AlertCircle, AlertTriangle, Filter } from 'lucide-react'
 import { emailTemplateApi, emailAiApi } from '../../api/emailApi'
 
@@ -9,6 +9,7 @@ const EmailAutomation = ({ initialContext, onClearContext }) => {
   const [targetSegment, setTargetSegment] = useState('Sleeping Regulars')
   const [segmentFilter, setSegmentFilter] = useState('All Segments')
   const [emailSubject, setEmailSubject] = useState('We miss you! Come back with special rewards')
+  const [templateStatus, setTemplateStatus] = useState('active')
   const [emailContent, setEmailContent] = useState(`Hi {Customer_Name},
 
 We noticed it's been a while since your last visit. As one of our valued customers, we'd love to welcome you back.
@@ -45,10 +46,29 @@ The Team`)
     return colors[segment] || 'bg-gray-100 text-gray-700 border-gray-200'
   }
 
+  const showNotification = useCallback((message, type = 'success') => {
+    setNotification({ message, type })
+    setTimeout(() => setNotification(null), 3000)
+  }, [])
+
+  const loadTemplates = useCallback(async () => {
+    try {
+      setLoading(true)
+      const response = await emailTemplateApi.getAll()
+      setTemplates(response.data || [])
+      setFilteredTemplates(response.data || [])
+    } catch (error) {
+      console.error('Failed to load templates:', error)
+      showNotification('Failed to load templates', 'error')
+    } finally {
+      setLoading(false)
+    }
+  }, [showNotification])
+
   // Load templates on mount
   useEffect(() => {
     loadTemplates()
-  }, [])
+  }, [loadTemplates])
 
   // Handle initial context from Early Warning
   useEffect(() => {
@@ -73,21 +93,7 @@ The Team`)
         setTimeout(() => onClearContext(), 3000)
       }
     }
-  }, [initialContext])
-
-  const loadTemplates = async () => {
-    try {
-      setLoading(true)
-      const response = await emailTemplateApi.getAll()
-      setTemplates(response.data || [])
-      setFilteredTemplates(response.data || [])
-    } catch (error) {
-      console.error('Failed to load templates:', error)
-      showNotification('Failed to load templates', 'error')
-    } finally {
-      setLoading(false)
-    }
-  }
+  }, [initialContext, onClearContext, showNotification])
 
   // Filter templates by segment
   useEffect(() => {
@@ -98,16 +104,12 @@ The Team`)
     }
   }, [segmentFilter, templates])
 
-  const showNotification = (message, type = 'success') => {
-    setNotification({ message, type })
-    setTimeout(() => setNotification(null), 3000)
-  }
-
   const handleTemplateClick = async (template) => {
     setSelectedTemplate(template)
     setTargetSegment(template.segmentId || 'Sleeping Regulars')
     setEmailSubject(template.subject || '')
     setEmailContent(template.body || '')
+    setTemplateStatus(template.status || 'draft')
   }
 
   const handleCreateNew = () => {
@@ -115,6 +117,7 @@ The Team`)
     setTargetSegment('Sleeping Regulars')
     setEmailSubject('')
     setEmailContent('')
+    setTemplateStatus('draft')
   }
 
   const handleSave = async () => {
@@ -133,7 +136,7 @@ The Team`)
         subject: emailSubject,
         body: emailContent,
         segment_id: segmentIdMap[targetSegment] || 'sleeping-regulars',
-        status: 'active',
+        status: templateStatus,
       }
 
       if (selectedTemplate?.templateId) {
@@ -442,6 +445,22 @@ The Team`)
                 className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900"
                 placeholder="Enter email subject"
               />
+            </div>
+
+            {/* Status */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2">
+                Status
+              </label>
+              <select
+                value={templateStatus}
+                onChange={(e) => setTemplateStatus(e.target.value)}
+                className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900"
+              >
+                <option value="draft">Draft</option>
+                <option value="active">Active</option>
+                <option value="archived">Archived</option>
+              </select>
             </div>
 
             {/* Email Content */}

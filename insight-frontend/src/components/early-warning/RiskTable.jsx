@@ -129,6 +129,7 @@ const RiskTable = ({
       // Mark customer as sent
       setSentCustomers(prev => new Set(prev).add(customer.customer_id));
     } catch (error) {
+      console.error('Failed to send email:', error);
       alert('Failed to send email.');
     } finally {
       setSendingId(null);
@@ -256,13 +257,13 @@ const RiskTable = ({
                     <div className="w-32">
                       <div className="flex justify-between mb-1">
                         <span className={`text-xs font-bold ${user.risk_score > 80 ? 'text-red-600' : 'text-orange-500'}`}>
-                          {user.risk_score}%
+                          {Math.min(100, Math.max(0, user.risk_score))}%
                         </span>
                       </div>
                       <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
                         <div 
                           className={`h-full rounded-full transition-all duration-500 ${getRiskColor(user.risk_score)}`} 
-                          style={{ width: `${user.risk_score}%` }}
+                          style={{ width: `${Math.min(100, Math.max(0, user.risk_score))}%` }}
                         ></div>
                       </div>
                     </div>

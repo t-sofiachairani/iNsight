@@ -1,3 +1,5 @@
+// src/routes/segmentationRoutes.js
+
 import { Router } from "express";
 import {
   handleGetSegments,

@@ -1,4 +1,5 @@
 /**
+ * src/controllers/autoEmailController.js
  * Auto Email Controller
  * Handles auto email intervention requests
  */

@@ -1,4 +1,5 @@
 /**
+ * src/dashboardRoutes.js
  * Dashboard Routes
  */
 

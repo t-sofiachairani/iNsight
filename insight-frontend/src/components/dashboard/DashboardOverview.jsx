@@ -16,7 +16,7 @@ const DashboardOverview = () => {
     try {
       setLoading(true)
       const response = await dashboardApi.getStats()
-      setStats(response.data)
+      setStats(response?.data || null)
     } catch (err) {
       console.error('Failed to load dashboard stats:', err)
       setError('Failed to load dashboard data')

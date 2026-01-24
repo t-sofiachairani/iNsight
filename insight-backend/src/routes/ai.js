@@ -1,3 +1,4 @@
+// src/routes/ai.js
 import express from "express";
 import { geminiModel } from "../libs/gemini.js";
 import { getSegmentAISummary } from "../services/segmentationService.js";

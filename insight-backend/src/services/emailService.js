@@ -1,302 +1,270 @@
 // src/services/emailService.js
 /**
- * Email Service - Email CMS Operations
- * CRUD operations for email templates and campaigns
+ * Email Service - Email CMS Operations (Postgres via pg)
+ * Works with schema:
+ * - email_templates(template_id SERIAL, template_name, segment_id, subject, body, created_at, updated_at)
+ * - email_campaigns(campaign_id SERIAL, campaign_name, template_id INT, segment_id, status, scheduled_at, sent_at, totals..., created_at, updated_at)
  */
 
-import { supabaseRequest } from '../config/db.js';
-import EmailTemplate from '../models/EmailTemplate.js';
-import EmailCampaign from '../models/EmailCampaign.js';
+import { query } from "../config/db.js";
+import EmailTemplate from "../models/EmailTemplate.js";
+import EmailCampaign from "../models/EmailCampaign.js";
 
 /**
  * Get all email templates
  */
 export async function getAllTemplates(filters = {}) {
-  try {
-    const options = {
-      select: '*',
-      order: 'created_at.desc',
-    };
+  const where = [];
+  const params = [];
+  let i = 1;
 
-    // Apply filters
-    if (filters.status) {
-      options.status = `eq.${filters.status}`;
-    }
-    if (filters.segment_id) {
-      options.segment_id = `eq.${filters.segment_id}`;
-    }
-
-    const data = await supabaseRequest('email_templates', options);
-
-    return data.map((template) => new EmailTemplate(template).toJSON());
-  } catch (error) {
-    console.error('❌ Error in getAllTemplates:', error.message);
-    throw error;
+  // Template status is supported via migration 002_email_patch.sql
+  if (filters.segment_id) {
+    where.push(`segment_id = $${i++}`);
+    params.push(filters.segment_id);
   }
+
+  const sql = `
+    SELECT *
+    FROM email_templates
+    ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+    ORDER BY created_at DESC;
+  `;
+
+  const res = await query(sql, params);
+  return res.rows.map((t) => new EmailTemplate(t).toJSON());
 }
 
 /**
- * Get template by ID
+ * Get template by ID (SERIAL int)
  */
 export async function getTemplateById(templateId) {
-  try {
-    const data = await supabaseRequest('email_templates', {
-      select: '*',
-      template_id: `eq.${templateId}`,
-    });
+  const res = await query(
+    `SELECT * FROM email_templates WHERE template_id = $1 LIMIT 1;`,
+    [Number(templateId)]
+  );
 
-    if (!data || data.length === 0) {
-      throw new Error(`Template not found: ${templateId}`);
-    }
-
-    return new EmailTemplate(data[0]).toJSON();
-  } catch (error) {
-    console.error(`❌ Error in getTemplateById (${templateId}):`, error.message);
-    throw error;
-  }
+  if (res.rowCount === 0) throw new Error(`Template not found: ${templateId}`);
+  return new EmailTemplate(res.rows[0]).toJSON();
 }
 
 /**
  * Create new email template
  */
 export async function createTemplate(templateData) {
-  try {
-    const template = new EmailTemplate(templateData);
-    const validation = template.validate();
-
-    if (!validation.isValid) {
-      throw new Error(`Validation failed: ${validation.errors.join(', ')}`);
-    }
-
-    // Generate ID if not provided
-    if (!template.template_id) {
-      template.template_id = `template_${Date.now()}`;
-    }
-
-    const data = await supabaseRequest('email_templates', {
-      method: 'POST',
-      body: {
-        template_id: template.template_id,
-        template_name: template.template_name,
-        subject: template.subject,
-        body: template.body,
-        segment_id: template.segment_id,
-        status: template.status,
-        created_by: template.created_by,
-        tags: template.tags,
-      },
-    });
-
-    return new EmailTemplate(data[0]).toJSON();
-  } catch (error) {
-    console.error('❌ Error in createTemplate:', error.message);
-    throw error;
+  const template = new EmailTemplate(templateData);
+  const validation = template.validate?.();
+  if (validation && !validation.isValid) {
+    throw new Error(`Validation failed: ${validation.errors.join(", ")}`);
   }
+
+  const res = await query(
+    `
+    INSERT INTO email_templates (template_name, segment_id, subject, body, status, created_at, updated_at)
+    VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
+    RETURNING *;
+    `,
+    [
+      template.template_name,
+      template.segment_id ?? null,
+      template.subject,
+      template.body,
+      template.status ?? "draft",
+    ]
+  );
+
+  return new EmailTemplate(res.rows[0]).toJSON();
 }
 
 /**
  * Update email template
  */
-export async function updateTemplate(templateId, updates) {
-  try {
-    console.log(`🔄 Attempting to update template: ${templateId}`);
-    
-    // First check if template exists
-    const existing = await supabaseRequest('email_templates', {
-      method: 'GET',
-      template_id: `eq.${templateId}`,
-    });
-    
-    if (!existing || existing.length === 0) {
-      throw new Error(`Template not found: ${templateId}`);
-    }
-    
-    console.log(`✅ Template found, applying updates`);
-    
-    const data = await supabaseRequest('email_templates', {
-      method: 'PATCH',
-      template_id: `eq.${templateId}`,
-      body: {
-        ...updates,
-        updated_at: new Date().toISOString(),
-      },
-    });
+export async function updateTemplate(templateId, updates = {}) {
+  // only allow columns that exist in schema
+  const allowed = ["template_name", "segment_id", "subject", "body", "status"];
+  const sets = [];
+  const params = [];
+  let i = 1;
 
-    if (!data || data.length === 0) {
-      throw new Error(`Update failed for template: ${templateId}`);
+  for (const key of allowed) {
+    if (updates[key] !== undefined) {
+      sets.push(`${key} = $${i++}`);
+      params.push(updates[key]);
     }
-
-    return new EmailTemplate(data[0]).toJSON();
-  } catch (error) {
-    console.error(`❌ Error in updateTemplate (${templateId}):`, error.message);
-    throw error;
   }
+
+  if (sets.length === 0) {
+    // no updates
+    return await getTemplateById(templateId);
+  }
+
+  sets.push(`updated_at = NOW()`);
+
+  params.push(Number(templateId));
+
+  const res = await query(
+    `
+    UPDATE email_templates
+    SET ${sets.join(", ")}
+    WHERE template_id = $${i}
+    RETURNING *;
+    `,
+    params
+  );
+
+  if (res.rowCount === 0) throw new Error(`Template not found: ${templateId}`);
+  return new EmailTemplate(res.rows[0]).toJSON();
 }
 
 /**
  * Delete email template
  */
 export async function deleteTemplate(templateId) {
-  try {
-    console.log(`🗑️  Attempting to delete template: ${templateId}`);
-    
-    // First check if template exists
-    const existing = await supabaseRequest('email_templates', {
-      method: 'GET',
-      template_id: `eq.${templateId}`,
-    });
-    
-    if (!existing || existing.length === 0) {
-      throw new Error(`Template not found: ${templateId}`);
-    }
-    
-    console.log(`✅ Template found, deleting...`);
-    
-    await supabaseRequest('email_templates', {
-      method: 'DELETE',
-      template_id: `eq.${templateId}`,
-    });
+  const res = await query(
+    `DELETE FROM email_templates WHERE template_id = $1 RETURNING template_id;`,
+    [Number(templateId)]
+  );
 
-    return { success: true, message: 'Template deleted successfully' };
-  } catch (error) {
-    console.error(`❌ Error in deleteTemplate (${templateId}):`, error.message);
-    throw error;
-  }
+  if (res.rowCount === 0) throw new Error(`Template not found: ${templateId}`);
+  return { success: true, message: "Template deleted successfully" };
 }
 
 /**
  * Get all campaigns
  */
 export async function getAllCampaigns(filters = {}) {
-  try {
-    const options = {
-      select: '*',
-      order: 'created_at.desc',
-    };
+  const where = [];
+  const params = [];
+  let i = 1;
 
-    if (filters.status) {
-      options.status = `eq.${filters.status}`;
-    }
-
-    const data = await supabaseRequest('email_campaigns', options);
-
-    return data.map((campaign) => new EmailCampaign(campaign).toJSON());
-  } catch (error) {
-    console.error('❌ Error in getAllCampaigns:', error.message);
-    throw error;
+  if (filters.status) {
+    where.push(`status = $${i++}`);
+    params.push(filters.status);
   }
+
+  if (filters.segment_id) {
+    where.push(`segment_id = $${i++}`);
+    params.push(filters.segment_id);
+  }
+
+  const sql = `
+    SELECT *
+    FROM email_campaigns
+    ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+    ORDER BY created_at DESC;
+  `;
+
+  const res = await query(sql, params);
+  return res.rows.map((c) => new EmailCampaign(c).toJSON());
 }
 
 /**
- * Get campaign by ID
+ * Get campaign by ID (SERIAL int)
  */
 export async function getCampaignById(campaignId) {
-  try {
-    const data = await supabaseRequest('email_campaigns', {
-      select: '*',
-      campaign_id: `eq.${campaignId}`,
-    });
+  const res = await query(
+    `SELECT * FROM email_campaigns WHERE campaign_id = $1 LIMIT 1;`,
+    [Number(campaignId)]
+  );
 
-    if (!data || data.length === 0) {
-      throw new Error(`Campaign not found: ${campaignId}`);
-    }
-
-    return new EmailCampaign(data[0]).toJSON();
-  } catch (error) {
-    console.error(`❌ Error in getCampaignById (${campaignId}):`, error.message);
-    throw error;
-  }
+  if (res.rowCount === 0) throw new Error(`Campaign not found: ${campaignId}`);
+  return new EmailCampaign(res.rows[0]).toJSON();
 }
 
 /**
  * Create new campaign
  */
 export async function createCampaign(campaignData) {
-  try {
-    const campaign = new EmailCampaign(campaignData);
-    const validation = campaign.validate();
-
-    if (!validation.isValid) {
-      throw new Error(`Validation failed: ${validation.errors.join(', ')}`);
-    }
-
-    if (!campaign.campaign_id) {
-      campaign.campaign_id = `campaign_${Date.now()}`;
-    }
-
-    const data = await supabaseRequest('email_campaigns', {
-      method: 'POST',
-      body: {
-        campaign_id: campaign.campaign_id,
-        campaign_name: campaign.campaign_name,
-        template_id: campaign.template_id,
-        segment_id: campaign.segment_id,
-        status: campaign.status,
-        scheduled_at: campaign.scheduled_at,
-      },
-    });
-
-    return new EmailCampaign(data[0]).toJSON();
-  } catch (error) {
-    console.error('❌ Error in createCampaign:', error.message);
-    throw error;
+  const campaign = new EmailCampaign(campaignData);
+  const validation = campaign.validate?.();
+  if (validation && !validation.isValid) {
+    throw new Error(`Validation failed: ${validation.errors.join(", ")}`);
   }
+
+  const res = await query(
+    `
+    INSERT INTO email_campaigns (campaign_name, template_id, segment_id, status, scheduled_at, created_at, updated_at)
+    VALUES ($1, $2, $3, COALESCE($4, 'draft'), $5, NOW(), NOW())
+    RETURNING *;
+    `,
+    [
+      campaign.campaign_name,
+      campaign.template_id ? Number(campaign.template_id) : null,
+      campaign.segment_id ?? null,
+      campaign.status ?? "draft",
+      campaign.scheduled_at ?? null,
+    ]
+  );
+
+  return new EmailCampaign(res.rows[0]).toJSON();
 }
 
 /**
  * Update campaign
  */
-export async function updateCampaign(campaignId, updates) {
-  try {
-    const data = await supabaseRequest('email_campaigns', {
-      method: 'PATCH',
-      campaign_id: `eq.${campaignId}`,
-      body: {
-        ...updates,
-        updated_at: new Date().toISOString(),
-      },
-    });
+export async function updateCampaign(campaignId, updates = {}) {
+  const allowed = [
+    "campaign_name",
+    "template_id",
+    "segment_id",
+    "status",
+    "scheduled_at",
+    "sent_at",
+    "total_recipients",
+    "total_sent",
+    "total_opened",
+    "total_clicked",
+  ];
 
-    if (!data || data.length === 0) {
-      throw new Error(`Campaign not found: ${campaignId}`);
+  const sets = [];
+  const params = [];
+  let i = 1;
+
+  for (const key of allowed) {
+    if (updates[key] !== undefined) {
+      sets.push(`${key} = $${i++}`);
+      // cast numeric ids
+      if (key === "template_id") params.push(updates[key] ? Number(updates[key]) : null);
+      else params.push(updates[key]);
     }
-
-    return new EmailCampaign(data[0]).toJSON();
-  } catch (error) {
-    console.error(`❌ Error in updateCampaign (${campaignId}):`, error.message);
-    throw error;
   }
+
+  if (sets.length === 0) return await getCampaignById(campaignId);
+
+  sets.push(`updated_at = NOW()`);
+  params.push(Number(campaignId));
+
+  const res = await query(
+    `
+    UPDATE email_campaigns
+    SET ${sets.join(", ")}
+    WHERE campaign_id = $${i}
+    RETURNING *;
+    `,
+    params
+  );
+
+  if (res.rowCount === 0) throw new Error(`Campaign not found: ${campaignId}`);
+  return new EmailCampaign(res.rows[0]).toJSON();
 }
 
 /**
  * Get campaign statistics
+ * NOTE: schema kamu belum punya email_logs table.
+ * Jadi stats pakai kolom aggregate yang sudah ada di email_campaigns.
  */
 export async function getCampaignStats(campaignId) {
-  try {
-    const campaign = await getCampaignById(campaignId);
+  const campaign = await getCampaignById(campaignId);
 
-    // Get email logs for this campaign
-    const logs = await supabaseRequest('email_logs', {
-      select: '*',
-      campaign_id: `eq.${campaignId}`,
-    });
-
-    const stats = {
-      ...campaign,
-      details: {
-        delivered: logs.filter((l) => l.status === 'delivered').length,
-        bounced: logs.filter((l) => l.status === 'bounced').length,
-        failed: logs.filter((l) => l.status === 'failed').length,
-        opened: logs.filter((l) => l.opened_at !== null).length,
-        clicked: logs.filter((l) => l.clicked_at !== null).length,
-      },
-    };
-
-    return stats;
-  } catch (error) {
-    console.error(`❌ Error in getCampaignStats (${campaignId}):`, error.message);
-    throw error;
-  }
+  return {
+    ...campaign,
+    details: {
+      delivered: campaign.total_sent ?? 0,
+      opened: campaign.total_opened ?? 0,
+      clicked: campaign.total_clicked ?? 0,
+      recipients: campaign.total_recipients ?? 0,
+    },
+  };
 }
 
 export default {

@@ -1,4 +1,5 @@
 /**
+ * src/autoEmailRoutes.js
  * Auto Email Routes
  * API endpoints for automated email interventions
  */

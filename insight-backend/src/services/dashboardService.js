@@ -1,188 +1,92 @@
-/**
- * Dashboard Service
- * Get overview statistics and analytics
- */
+// src/services/dashboardService.js
+import { query } from "../config/db.js";
 
-import { supabaseRequest } from '../config/db.js';
-
-/**
- * Helper: Fetch ALL rows from rfm_features with pagination
- */
-async function fetchAllRfmRows(selectFields) {
-  const pageSize = 1000;
-  let offset = 0;
-  let allRows = [];
-
-  while (true) {
-    const page = await supabaseRequest('rfm_features', {
-      select: selectFields,
-      limit: pageSize,
-      offset,
-    });
-
-    if (!page || page.length === 0) break;
-
-    allRows = allRows.concat(page);
-
-    if (page.length < pageSize) break; // last page
-    offset += pageSize;
-  }
-
-  return allRows;
-}
-
-/**
- * Helper: Fetch all email campaigns with pagination
- */
-async function fetchAllCampaigns() {
-  const pageSize = 1000;
-  let offset = 0;
-  let allRows = [];
-
-  while (true) {
-    const page = await supabaseRequest('email_campaigns', {
-      select: 'total_sent,total_opened,total_clicked',
-      limit: pageSize,
-      offset,
-    });
-
-    if (!page || page.length === 0) break;
-
-    allRows = allRows.concat(page);
-
-    if (page.length < pageSize) break;
-    offset += pageSize;
-  }
-
-  return allRows;
-}
-
-/**
- * Get dashboard overview statistics
- */
 export const getDashboardStats = async () => {
-  try {
-    // 1. Get all RFM features for calculations (fetch ALL with pagination)
-    const rfmData = await fetchAllRfmRows('customer_id,recency,frequency,monetary,segment_name');
+  // KPI from rfm_features
+  const kpiRes = await query(`
+    SELECT
+      COUNT(*)::int AS total_customers,
+      COALESCE(AVG(monetary), 0) AS avg_monetary,
+      SUM(CASE WHEN recency > 180 THEN 1 ELSE 0 END)::int AS churn_risk_count
+    FROM rfm_features;
+  `);
 
-    // 2. Total Segmented Customers (customers with RFM data)
-    const totalCustomers = rfmData.length;
+  const { total_customers, avg_monetary, churn_risk_count } = kpiRes.rows[0] || {
+    total_customers: 0,
+    avg_monetary: 0,
+    churn_risk_count: 0,
+  };
 
-    // 3. Calculate Average Customer Value (average monetary)
-    const avgMonetary = rfmData.length > 0
-      ? rfmData.reduce((sum, row) => sum + (row.monetary || 0), 0) / rfmData.length
-      : 0;
+  const churnRiskPercentage =
+    total_customers > 0 ? (churn_risk_count / total_customers) * 100 : 0;
 
-    // 4. Calculate Churn Risk (customers with high recency)
-    const churnRiskCount = rfmData.filter(row => {
-      const recency = row.recency || 0;
-      return recency > 180; // More than 6 months inactive
-    }).length;
-    const churnRiskPercentage = totalCustomers > 0
-      ? (churnRiskCount / totalCustomers) * 100
-      : 0;
+  // email campaign summary
+  const campRes = await query(`
+    SELECT
+      COALESCE(SUM(total_sent), 0)::int AS total_sent,
+      COALESCE(SUM(total_clicked), 0)::int AS total_clicked
+    FROM email_campaigns;
+  `);
 
-    // 5. Get Email Campaign Stats (with pagination)
-    const campaigns = await fetchAllCampaigns();
-    
-    const totalSent = campaigns.reduce((sum, c) => sum + (c.total_sent || 0), 0);
-    const totalClicked = campaigns.reduce((sum, c) => sum + (c.total_clicked || 0), 0);
-    const campaignConversion = totalSent > 0 ? (totalClicked / totalSent) * 100 : 0;
+  const totalSent = campRes.rows[0]?.total_sent || 0;
+  const totalClicked = campRes.rows[0]?.total_clicked || 0;
+  const campaignConversion = totalSent > 0 ? (totalClicked / totalSent) * 100 : 0;
 
-    // 6. Segment Distribution
-    const segmentCounts = {};
-    rfmData.forEach(row => {
-      const segment = row.segment_name || 'Unknown';
-      segmentCounts[segment] = (segmentCounts[segment] || 0) + 1;
-    });
+  // segment distribution
+  const segRes = await query(`
+    SELECT segment_name, COUNT(*)::int AS count
+    FROM rfm_features
+    GROUP BY segment_name
+    ORDER BY count DESC;
+  `);
 
-    return {
-      kpi: {
-        totalCustomers,
-        avgCustomerValue: Math.round(avgMonetary),
-        churnRisk: churnRiskPercentage.toFixed(1),
-        campaignConversion: campaignConversion.toFixed(1)
-      },
-      segments: segmentCounts
-    };
-  } catch (error) {
-    console.error('Error fetching dashboard stats:', error);
-    throw error;
-  }
+  const segments = {};
+  for (const row of segRes.rows) segments[row.segment_name || "Unknown"] = row.count;
+
+  return {
+    kpi: {
+      totalCustomers: total_customers,
+      avgCustomerValue: Math.round(Number(avg_monetary) || 0),
+      churnRisk: churnRiskPercentage.toFixed(1),
+      campaignConversion: campaignConversion.toFixed(1),
+    },
+    segments,
+  };
 };
 
-/**
- * Helper: Fetch transactions with pagination
- */
-async function fetchAllTransactions(filter) {
-  const pageSize = 1000;
-  let offset = 0;
-  let allRows = [];
-
-  while (true) {
-    const page = await supabaseRequest('transactions', {
-      select: 'transaction_id,customer_id,transaction_date,amount',
-      ...filter,
-      limit: pageSize,
-      offset,
-    });
-
-    if (!page || page.length === 0) break;
-
-    allRows = allRows.concat(page);
-
-    if (page.length < pageSize) break;
-    offset += pageSize;
-  }
-
-  return allRows;
-}
-
-/**
- * Get previous month comparison data
- */
 export const getPreviousMonthStats = async () => {
-  try {
-    // Get transactions from previous month
-    const oneMonthAgo = new Date();
-    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-    const oneMonthAgoStr = oneMonthAgo.toISOString().split('T')[0];
+  const res = await query(`
+    WITH bounds AS (
+      SELECT
+        date_trunc('month', NOW())::date AS this_month_start,
+        (date_trunc('month', NOW()) - interval '1 month')::date AS last_month_start
+    )
+    SELECT
+      SUM(CASE WHEN t.transaction_date >= b.this_month_start THEN 1 ELSE 0 END)::int AS this_month_txn,
+      SUM(CASE WHEN t.transaction_date >= b.last_month_start AND t.transaction_date < b.this_month_start THEN 1 ELSE 0 END)::int AS last_month_txn,
+      COALESCE(SUM(CASE WHEN t.transaction_date >= b.this_month_start THEN t.amount ELSE 0 END),0) AS this_month_revenue,
+      COALESCE(SUM(CASE WHEN t.transaction_date >= b.last_month_start AND t.transaction_date < b.this_month_start THEN t.amount ELSE 0 END),0) AS last_month_revenue
+    FROM transactions t
+    CROSS JOIN bounds b;
+  `);
 
-    const transactions = await fetchAllTransactions({
-      transaction_date: `gte.${oneMonthAgoStr}`
-    });
+  const r = res.rows[0] || {
+    this_month_txn: 0,
+    last_month_txn: 0,
+    this_month_revenue: 0,
+    last_month_revenue: 0,
+  };
 
-    // Calculate growth metrics
-    const thisMonth = transactions.filter(t => {
-      const tDate = new Date(t.transaction_date);
-      return tDate.getMonth() === new Date().getMonth();
-    });
+  const customerGrowth =
+    r.last_month_txn > 0 ? ((r.this_month_txn - r.last_month_txn) / r.last_month_txn) * 100 : 0;
 
-    const lastMonth = transactions.filter(t => {
-      const tDate = new Date(t.transaction_date);
-      return tDate.getMonth() === oneMonthAgo.getMonth();
-    });
-
-    const customerGrowth = lastMonth.length > 0
-      ? ((thisMonth.length - lastMonth.length) / lastMonth.length) * 100
+  const revenueGrowth =
+    Number(r.last_month_revenue) > 0
+      ? ((Number(r.this_month_revenue) - Number(r.last_month_revenue)) / Number(r.last_month_revenue)) * 100
       : 0;
 
-    const thisMonthRevenue = thisMonth.reduce((sum, t) => sum + (parseFloat(t.amount) || 0), 0);
-    const lastMonthRevenue = lastMonth.reduce((sum, t) => sum + (parseFloat(t.amount) || 0), 0);
-    
-    const revenueGrowth = lastMonthRevenue > 0
-      ? ((thisMonthRevenue - lastMonthRevenue) / lastMonthRevenue) * 100
-      : 0;
-
-    return {
-      customerGrowth: customerGrowth.toFixed(1),
-      revenueGrowth: revenueGrowth.toFixed(1)
-    };
-  } catch (error) {
-    console.error('Error fetching previous month stats:', error);
-    return {
-      customerGrowth: '0.0',
-      revenueGrowth: '0.0'
-    };
-  }
+  return {
+    customerGrowth: customerGrowth.toFixed(1),
+    revenueGrowth: revenueGrowth.toFixed(1),
+  };
 };

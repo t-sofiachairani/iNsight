@@ -3,6 +3,7 @@ import {
   getSegmentsSummary,
   getSegmentCustomers,
 } from "../services/segmentationService.js";
+import Segment from "../models/Segment.js";
 
 /**
  * GET /api/segments
@@ -10,10 +11,11 @@ import {
 export async function handleGetSegments(req, res) {
   try {
     const segments = await getSegmentsSummary();
+    const payload = segments.map((segment) => new Segment(segment).toJSON());
 
     return res.json({
       status: "success",
-      data: segments,
+      data: payload,
     });
   } catch (err) {
     console.error("Error getSegments:", err);
@@ -43,10 +45,26 @@ export async function handleGetSegmentCustomers(req, res) {
 
     // kirim NAMA segmen ke service
     const customers = await getSegmentCustomers(segmentName);
+    const payload = customers.map((customer) => ({
+      customerId: customer.customer_id ?? customer.customerId,
+      name: customer.customer_name ?? customer.name,
+      email: customer.email,
+      phone: customer.phone,
+      city: customer.city,
+      age: customer.age,
+      recency: customer.recency,
+      frequency: customer.frequency,
+      monetary: customer.monetary,
+      segmentName: customer.segment_name ?? customer.segmentName,
+      lastPurchaseDate:
+        customer.last_purchase_date ??
+        customer.lastPurchaseDate ??
+        customer.last_purchase,
+    }));
 
     return res.json({
       status: "success",
-      data: customers,
+      data: payload,
     });
   } catch (err) {
     console.error("Error handleGetSegmentCustomers:", err);

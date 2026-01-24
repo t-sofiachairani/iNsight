@@ -9,13 +9,7 @@ import DashboardOverview from "./components/dashboard/DashboardOverview";
 const App = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activePage, setActivePage] = useState("dashboard"); 
-  const [emailContext, setEmailContext] = useState(null);
   // Opsi activePage: 'dashboard', 'segmentation', 'churn', 'email'
-
-  const handleNavigateToEmail = (context) => {
-    setEmailContext(context);
-    setActivePage('email');
-  };
 
   return (
     <div className="min-h-screen bg-slate-50 flex font-sans">
